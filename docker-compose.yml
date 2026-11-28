@@ -26,6 +26,8 @@ services:
       SITE_URL: ${SITE_URL:-https://meet.onebitebitcoin.com}
       MEDIA_ROOT: /data/media
       LITE_HOST_KEY: ${LITE_HOST_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
     volumes:
       - /var/www/meet/media:/data/media
     depends_on:

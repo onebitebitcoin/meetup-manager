@@ -9,6 +9,7 @@ from meetups.views.helpers import APIResponse
 
 from ..auth import IsHost, IsMember, IsOpenOrHost
 from ..models import ChatMessage, LiteConfig, Meetup, MeetupRequest, Rsvp
+from ..notify import send_telegram
 from ..serializers import meetup_card, my_statuses, seminar_card
 from ..services import (
     KST,
@@ -28,6 +29,7 @@ MAX_YEAR = 2100
 MEETUP_END_GRACE = timedelta(hours=12)
 DESCRIPTION_MAX = 1000
 AUDIENCE_MAX = 100
+RSVP_NOTICE_LABELS = {Rsvp.Status.GOING: '참석', Rsvp.Status.MAYBE: '미정', Rsvp.Status.NO: '불참'}
 
 # 채팅방에 남는 응답 기록 문구(예: "지민님 참석합니다")
 RSVP_LABELS = {Rsvp.Status.GOING: '참석합니다', Rsvp.Status.MAYBE: '미정입니다', Rsvp.Status.NO: '불참합니다'}
@@ -179,6 +181,15 @@ class MeetupDetailView(LiteView):
         })
 
 
+def rsvp_notice(member, meetup, status, card):
+    starts = meetup.starts_at.astimezone(KST)
+    return (
+        f'[모임 신청] {member.name}님 {RSVP_NOTICE_LABELS[status]}\n'
+        f'{meetup.title} ({starts:%m/%d %H:%M})\n'
+        f"참석 {card['going_count']}/{meetup.capacity}명, 미정 {card['maybe_count']}명"
+    )
+
+
 class RsvpView(LiteView):
     permission_classes = [IsMember, IsOpenOrHost]
     def put(self, request, meetup_id):
@@ -208,5 +219,8 @@ class RsvpView(LiteView):
                 joined = new_status in (Rsvp.Status.GOING, Rsvp.Status.MAYBE)
                 if joined and previous in (None, Rsvp.Status.NO):
                     add_message(room, LiteConfig.get().join_guide, kind=ChatMessage.Kind.GUIDE)
-        return APIResponse.success({'meetup': card_for(meetup.id, member)})
+        card = card_for(meetup.id, member)
+        if previous != new_status:
+            send_telegram(rsvp_notice(member, meetup, new_status, card))
+        return APIResponse.success({'meetup': card})
 

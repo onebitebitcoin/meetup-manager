@@ -271,3 +271,7 @@ LOGGING = {
 
 # LITE: 운영자 승격 키. 비어 있으면 승격 불가
 LITE_HOST_KEY = os.environ.get('LITE_HOST_KEY', '')
+
+# LITE: 참석 신청 알림. 둘 중 하나라도 비어 있으면 보내지 않는다
+TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
+TELEGRAM_CHAT_ID = os.environ.get('TELEGRAM_CHAT_ID', '')

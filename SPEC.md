@@ -509,6 +509,7 @@ npm run test
 - 토큰 없음/잘못됨 → 401 `{"error": "이름을 먼저 입력해 주세요"}`. 운영자 전용 → 403 `{"error": "운영자만 할 수 있어요"}`.
 - 운영자 비밀번호: `/admin` 화면에서 비밀번호로도 운영자가 될 수 있다. LiteConfig.admin_password_hash와 `check_password`로 비교하며, 초기 비밀번호는 코드에 해시로만 들어 있다. 운영자는 /admin/settings 화면에서 비밀번호를 바꿀 수 있다(8자 이상). Django admin은 제거했고 `/admin`과 `/admin/`은 모두 Vue 화면이다.
 - 운영자 승격: 환경 변수 `LITE_HOST_KEY`(비어 있으면 승격 불가, 운영에서는 `secrets.token_urlsafe(32)` 수준의 무작위 값)와 일치하는 key를 `POST host/claim/`으로 보내면 is_host=True.
+- 참석 신청 알림: `meetups/<id>/rsvp/`로 상태(going/maybe/no)가 실제로 바뀌면 운영자 텔레그램으로 신청자 이름, 상태, 모임 제목과 시작 시각, 참석·미정 인원을 보낸다. 환경 변수 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` 중 하나라도 비어 있으면 보내지 않는다. 별도 스레드에서 5초 타임아웃으로 보내며, 실패해도 신청 응답은 바뀌지 않고 로그만 남긴다(토큰은 기록하지 않는다).
 - 이름 검증: NFKC 정규화 후 앞뒤 공백 제거, 1~20자, 제어문자·줄바꿈·제로폭 문자 거부, 예약어("운영자", "관리자", "admin", "host") 거부.
 - 오픈 전 잠금: LiteConfig.is_open이 False이면 운영자가 아닌 회원은 참석(rsvp/), 채팅방(rooms/), 1:1 세미나(seminar/), 모임 요청(requests/) API에서 403 `{"error": "아직 오픈 전이에요"}`를 받는다. 홈·모임 정보 조회, 회원 만들기, 이름 바꾸기, 운영자 승격(host/claim/, admin/login/)은 막지 않는다(운영자가 오픈 전에 /host#키 또는 /admin 비밀번호로 들어와야 하므로). 운영자는 홈 맨 위 막대의 "오픈하기"/"닫기" 버튼으로 바꾼다. home/과 meetups/<id>/ 응답에 is_open을 함께 준다. 프론트는 잠금 상태에서 방문자에게 "오픈 준비 중이에요"를 보여 주고 참석 스위치, 문의 버튼, 참석하기·공지 확인하기 버튼을 숨긴다.
 - 요청 횟수 제한(DRF throttle, 캐시는 워커 간 공유되는 FileBasedCache): 회원 생성 IP당 60/hour, 운영자 승격 회원·IP당 5/hour(host/claim/, admin/login/, admin/password/ 공통 정책이며 엔드포인트별로 따로 센다), 메시지 전송 회원당 30/min, 요청 작성 회원당 10/hour. 초과 시 429 `{"error": "잠시 후 다시 시도해 주세요"}`.
