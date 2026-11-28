@@ -3,7 +3,9 @@
     <router-view />
 
     <!-- Version -->
-    <div class="text-center py-1 text-xs text-neutral-400">v{{ appVersion }}</div>
+    <div class="text-center py-1 text-xs text-neutral-400">
+      v{{ appVersion }}
+    </div>
 
     <!-- PWA Update Available Notification with enhanced design -->
     <Transition

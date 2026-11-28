@@ -695,7 +695,6 @@
       @close="closeMeetupModal"
       @meetup-updated="handleMeetupUpdated"
     />
-
   </div>
 </template>
 
