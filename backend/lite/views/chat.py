@@ -8,6 +8,7 @@ from meetups.views.helpers import APIResponse
 
 from ..auth import IsMember, IsOpenOrHost
 from ..models import ChatMessage, ChatRoom, LiteConfig, Rsvp, SeminarRequest
+from ..notify import send_telegram
 from ..serializers import message_obj
 from ..services import mark_read
 from ..throttles import MessageSendThrottle
@@ -19,6 +20,7 @@ logger = logging.getLogger(__name__)
 MESSAGE_LIMIT = 200
 INITIAL_MESSAGE_LIMIT = 100
 MAX_AFTER = 2**63 - 1
+NOTICE_BODY_MAX = 200
 
 
 def room_with_access(room_id, member):
@@ -56,6 +58,19 @@ def latest_page(qs, limit):
     """가장 최근 limit개를 id 오름차순으로 돌려준다. 하나 더 읽어서 더 오래된 메시지가 남았는지 판단한다."""
     rows = list(qs.order_by('-id')[:limit + 1])
     return rows[:limit][::-1], len(rows) > limit
+
+
+def notify_operator(room, member, text):
+    """회원이 채팅방에 남긴 말을 운영자에게 알린다. 운영자 본인의 말은 알리지 않는다."""
+    if member.is_host:
+        return
+    if len(text) > NOTICE_BODY_MAX:
+        text = f'{text[:NOTICE_BODY_MAX]}…'
+    if room.kind == ChatRoom.Kind.SEMINAR:
+        header = f'[1:1 세미나] {member.name}님'
+    else:
+        header = f'[채팅] {room.meetup.title} · {member.name}님'
+    send_telegram(f'{header}\n{text}')
 
 
 class RoomMessagesView(LiteView):
@@ -100,6 +115,7 @@ class RoomMessagesView(LiteView):
                         room=room, kind=ChatMessage.Kind.GUIDE, body=LiteConfig.get().seminar_guide_4
                     )
                     logger.info('LITE 세미나 접수: seminar_id=%s', seminar.id)
+        notify_operator(room, member, body)
         return APIResponse.created({'message': message_obj(message)})
 
 
@@ -118,4 +134,5 @@ class RoomFilesView(LiteView):
         message = ChatMessage.objects.create(
             room=room, member=self.member, kind=ChatMessage.Kind.USER, body=body, attachment=upload, **info
         )
+        notify_operator(room, self.member, f'(첨부 파일) {body}'.strip())
         return APIResponse.created({'message': message_obj(message)})
