@@ -79,12 +79,7 @@
       >
         {{ error }}
       </p>
-      <p
-        v-else-if="!loaded"
-        class="l-state"
-      >
-        불러오는 중
-      </p>
+      <LiteLoading v-else-if="!loaded" />
       <p
         v-else-if="!meetups.length"
         class="l-state"
@@ -129,6 +124,7 @@ import { liteApi } from '../api'
 import { dateParts } from '../format'
 import { useLiteStore } from '../store'
 import LiteAdminChats from '../components/LiteAdminChats.vue'
+import LiteLoading from '../components/LiteLoading.vue'
 import LiteTopbar from '../components/LiteTopbar.vue'
 
 const TABS = [{ value: 'upcoming', label: '다가오는' }, { value: 'past', label: '지난' }]

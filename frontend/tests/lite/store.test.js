@@ -76,7 +76,7 @@ describe('lite store', () => {
     const result = await store.act(() => Promise.reject(new Error('코드가 달라요')))
 
     expect(result).toBeNull()
-    expect(store.toast).toEqual({ message: '코드가 달라요', kind: 'error' })
+    expect(store.toast).toMatchObject({ message: '코드가 달라요', kind: 'error' })
   })
 
   it('localStorage가 던져도 가입 흐름이 깨지지 않는다', () => {

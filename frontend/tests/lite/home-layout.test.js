@@ -61,7 +61,7 @@ describe('LiteHome 레이아웃', () => {
     expect(wrapper.find('.l-fab-menu').exists()).toBe(false)
   })
 
-  it('운영자는 플로팅 버튼 없이 세미나 대화 카드와 요청 항목을 목록에서 본다', async () => {
+  it('운영자 홈 목록에는 요청 항목만 두고 1:1 대화는 플로팅 버튼으로만 들어간다', async () => {
     useLiteStore().member = { id: 9, name: '운영', is_host: true }
     fetch.mockResolvedValue(jsonResponse({
       meetups: [], my_seminar: null, ready_request_count: 2, is_open: true,
@@ -72,9 +72,9 @@ describe('LiteHome 레이아웃', () => {
     const wrapper = mount(LiteHome)
     await flushPromises()
 
-    expect(wrapper.find('.l-fab-btn').exists()).toBe(false)
+    expect(wrapper.find('.l-fab-btn').exists()).toBe(true)
     const titles = wrapper.findAll('.l-title').map((t) => t.text())
-    expect(titles).toEqual(['1:1 · 지민', '이런 모임 열어주세요'])
+    expect(titles).toEqual(['이런 모임 열어주세요'])
     expect(wrapper.text()).toContain('개설 가능 2')
   })
 

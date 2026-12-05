@@ -60,10 +60,20 @@
             @loaded="emit('media-loaded')"
           />
         </div>
-        <span
-          v-if="time"
-          class="l-time"
-        >{{ time }}</span>
+        <div
+          v-if="time || readState"
+          class="l-meta"
+        >
+          <span
+            v-if="readState"
+            class="l-read"
+            :class="readState"
+          >안 읽음</span>
+          <span
+            v-if="time"
+            class="l-time"
+          >{{ time }}</span>
+        </div>
       </div>
       <div
         v-if="showMenu && menuOpen"
@@ -129,6 +139,7 @@ const props = defineProps({
   mine: { type: Boolean, default: false },
   head: { type: Boolean, default: true },
   time: { type: String, default: '' },
+  readState: { type: String, default: '' },
   menuOpen: { type: Boolean, default: false },
 })
 const emit = defineEmits(['toggle-menu', 'pin', 'delete', 'media-loaded'])

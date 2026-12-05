@@ -13,6 +13,7 @@ from ..models import ChatMessage, LiteConfig, Meetup, MeetupRequest, Rsvp
 from ..notify import send_telegram
 from ..serializers import meetup_card, my_statuses, seminar_card
 from ..services import (
+    JOINED_STATUSES,
     KST,
     add_message,
     meetups_with_counts,
@@ -170,7 +171,7 @@ class MeetupDetailView(LiteView):
         member = self.member
         meetup = get_or_404(meetups_with_counts(), '모임을 찾을 수 없어요', pk=meetup_id)
         rsvp = Rsvp.objects.filter(member=member, meetup=meetup).first() if member else None
-        joined = bool(rsvp and rsvp.status in (Rsvp.Status.GOING, Rsvp.Status.MAYBE))
+        joined = bool(rsvp and rsvp.status in JOINED_STATUSES)
         room = getattr(meetup, 'room', None)
         # 채팅방에 들어갈 수 있는 사람(신청한 회원, 운영자)에게만 안 읽은 대화 수를 센다
         unread = unread_count(member, room) if room and member and (joined or member.is_host) else 0

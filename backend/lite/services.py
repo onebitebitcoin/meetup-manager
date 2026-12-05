@@ -3,7 +3,7 @@ from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, OuterRef, Q, Subquery
+from django.db.models import Count, F, Max, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -67,18 +67,62 @@ def unread_count(member, room):
     )
 
 
-def rooms_for_host(host, limit=100):
-    """운영자용 채팅방 목록 쿼리셋. 마지막 사람 메시지와 안 읽은 수를 쿼리 한 번에 집계한다(방 수에 비례하지 않음)."""
+JOINED_STATUSES = (Rsvp.Status.GOING, Rsvp.Status.MAYBE)  # 채팅방에 들어갈 수 있는 참석 상태
+
+
+def rooms_with_unread(member, base=None, limit=100, unread_only=False):
+    """member 기준 채팅방 목록 쿼리셋. 회원이 쓴 메시지(kind=user)가 하나도 없는 방은 뺀다.
+    마지막 사람 메시지와 안 읽은 수를 쿼리 한 번에 집계한다(방 수에 비례하지 않음)."""
     last = ChatMessage.objects.filter(room=OuterRef('pk'), kind=ChatMessage.Kind.USER).order_by('-id')
-    read = RoomRead.objects.filter(room=OuterRef('pk'), member=host).values('last_read_id')[:1]
-    unread = Q(messages__kind=ChatMessage.Kind.USER, messages__id__gt=F('read_id')) & ~Q(messages__member=host)
-    return (
-        ChatRoom.objects.select_related('meetup', 'seminar__member')
+    read = RoomRead.objects.filter(room=OuterRef('pk'), member=member).values('last_read_id')[:1]
+    unread = Q(messages__kind=ChatMessage.Kind.USER, messages__id__gt=F('read_id')) & ~Q(messages__member=member)
+    rooms = (
+        (ChatRoom.objects.all() if base is None else base)
+        .select_related('meetup', 'seminar__member')
         .annotate(
             last_body=Subquery(last.values('body')[:1]),
             last_at=Subquery(last.values('created_at')[:1]),
             read_id=Coalesce(Subquery(read), 0),
         )
+        .filter(last_at__isnull=False)
         .annotate(unread=Count('messages', filter=unread))
-        .order_by(F('last_at').desc(nulls_last=True), '-id')[:limit]
     )
+    if unread_only:
+        rooms = rooms.filter(unread__gt=0)
+    return rooms.order_by(F('last_at').desc(nulls_last=True), '-id')[:limit]
+
+
+def rooms_for_host(host, limit=100):
+    """운영자용 채팅방 목록. 메시지가 없는 방은 보이지 않는다."""
+    return rooms_with_unread(host, limit=limit)
+
+
+def peer_read_id(room, member):
+    """상대가 읽은 위치. 1:1 세미나 방에서만 의미가 있고 모임방은 None.
+    회원이 보면 운영자들 중 가장 앞선 위치, 운영자가 보면 신청한 회원의 위치다(기록이 없으면 0)."""
+    if room.kind != ChatRoom.Kind.SEMINAR:
+        return None
+    reads = RoomRead.objects.filter(room=room)
+    if member.is_host:
+        reads = reads.filter(member_id=room.seminar.member_id)
+    else:
+        reads = reads.filter(member__is_host=True)
+    return reads.aggregate(top=Max('last_read_id'))['top'] or 0
+
+
+def set_room_read(member, room, read):
+    """member의 읽은 위치를 읽음(맨 끝까지) 또는 안 읽음(마지막 상대 메시지 직전)으로 바꾸고 안 읽은 수를 돌려준다.
+    안 읽음으로 바꿀 상대 메시지가 없으면 None."""
+    if read:
+        last_id = ChatMessage.objects.filter(room=room).order_by('-id').values_list('id', flat=True).first()
+        if last_id:
+            mark_read(member, room, last_id)
+        return unread_count(member, room)
+    latest = (
+        ChatMessage.objects.filter(room=room, kind=ChatMessage.Kind.USER).exclude(member=member)
+        .order_by('-id').values_list('id', flat=True).first()
+    )
+    if latest is None:
+        return None
+    RoomRead.objects.update_or_create(member=member, room=room, defaults={'last_read_id': latest - 1})
+    return unread_count(member, room)

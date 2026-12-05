@@ -12,7 +12,7 @@
   <div class="lite-scroll">
     <div
       class="l-body l-home"
-      :class="{ 'l-body-fab': !store.isHost && store.isOpen }"
+      :class="{ 'l-body-fab': store.canJoin }"
     >
       <LiteNoticeBanner />
       <div
@@ -40,11 +40,6 @@
         오픈 준비 중이에요
       </p>
       <template v-if="store.isHost">
-        <LiteSeminarCard
-          v-for="seminar in sortedSeminars"
-          :key="seminar.id"
-          :seminar="seminar"
-        />
         <LiteRequestEntry :ready-count="home.ready_request_count" />
       </template>
       <button
@@ -60,6 +55,7 @@
       >
         {{ error }}
       </p>
+      <LiteLoading v-else-if="!loaded" />
       <p
         v-if="loaded && !home.meetups.length"
         class="l-state"
@@ -87,7 +83,7 @@
     </div>
   </div>
   <LiteFab
-    v-if="!store.isHost && store.isOpen"
+    v-if="store.canJoin"
     :seminar="home.my_seminar"
   />
 </template>
@@ -97,14 +93,15 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Lock, LockOpen, Plus, Settings } from 'lucide-vue-next'
 import { liteApi } from '../api'
+import { takeHome } from '../homePrefetch'
 import { splitNextMeetups } from '../format'
 import { useLiteStore } from '../store'
 import LiteFab from '../components/LiteFab.vue'
+import LiteLoading from '../components/LiteLoading.vue'
 import LiteMeetupRow from '../components/LiteMeetupRow.vue'
 import LiteNextCard from '../components/LiteNextCard.vue'
 import LiteNoticeBanner from '../components/LiteNoticeBanner.vue'
 import LiteRequestEntry from '../components/LiteRequestEntry.vue'
-import LiteSeminarCard from '../components/LiteSeminarCard.vue'
 import LiteTopbar from '../components/LiteTopbar.vue'
 
 const router = useRouter()
@@ -114,13 +111,12 @@ const error = ref('')
 const loaded = ref(false)
 const toggling = ref(false)
 
-const SEMINAR_ORDER = { received: 0, guide: 1, confirmed: 2 }
 const split = computed(() => splitNextMeetups(home.value.meetups))
-const sortedSeminars = computed(() => [...home.value.seminars].sort((a, b) => SEMINAR_ORDER[a.status] - SEMINAR_ORDER[b.status]))
 
-const load = async () => {
+// 첫 표시는 레이아웃이 회원 확인과 함께 미리 보낸 요청을 받아 쓴다
+const load = async ({ first = false } = {}) => {
   try {
-    home.value = await liteApi.home()
+    home.value = await (first ? takeHome() : liteApi.home())
     store.isOpen = home.value.is_open
     store.rsvpClosed = home.value.rsvp_closed === true
     error.value = ''
@@ -139,6 +135,6 @@ const toggleOpen = async () => {
   if (data) store.isOpen = data.is_open
 }
 
-onMounted(load)
-watch(() => store.member, load)
+onMounted(() => load({ first: true }))
+watch(() => store.member, () => load())
 </script>

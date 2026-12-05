@@ -33,18 +33,21 @@ def test_모임과_세미나_방을_정렬해_돌려준다(api_client, host, mak
     say(seminar.room, guest, 'sem')
     say(new.room, guest, 'new')
     r = get(api_client, auth(host)).json()['rooms']
-    assert [x['room_id'] for x in r] == [new.room.id, seminar.room.id, old.room.id, quiet.room.id]
+    assert [x['room_id'] for x in r] == [new.room.id, seminar.room.id, old.room.id]
+    assert quiet.room.id not in [x['room_id'] for x in r]
     assert r[0]['kind'] == 'meetup' and r[0]['meetup_id'] == new.id and r[0]['title'] == '최근 방'
     assert r[1]['kind'] == 'seminar' and r[1]['seminar_id'] == seminar.id and r[1]['title'] == '1:1 · 손님'
     assert r[0]['last_message']['body'] == 'new' and r[0]['unread_count'] == 1
-    assert r[3]['last_message'] is None and r[3]['unread_count'] == 0
 
 
-def test_취소된_모임과_지난_모임도_포함한다(api_client, host, make_meetup, auth):
+def test_취소된_모임과_지난_모임도_포함한다(api_client, host, make_member, make_meetup, auth):
     cancelled = make_meetup('취소', days=1)
     cancelled.cancelled_at = timezone.now()
     cancelled.save()
     past = make_meetup('지난', days=-30)
+    guest = make_member('손님')
+    say(cancelled.room, guest)
+    say(past.room, guest)
     rooms = {x['title']: x for x in get(api_client, auth(host)).json()['rooms']}
     assert rooms['취소']['cancelled'] is True and rooms['지난']['cancelled'] is False
     assert past.room.id == rooms['지난']['room_id']
@@ -88,7 +91,16 @@ def test_쿼리_수는_방_수에_비례하지_않는다(api_client, host, make_
     assert count() == base
 
 
-def test_100개로_제한한다(api_client, host, make_meetup, auth):
+def test_100개로_제한한다(api_client, host, make_member, make_meetup, auth):
+    guest = make_member('손님')
     for i in range(103):
-        make_meetup(f'm{i}', days=i + 1)
+        say(make_meetup(f'm{i}', days=i + 1).room, guest)
     assert len(get(api_client, auth(host)).json()['rooms']) == 100
+
+
+def test_회원_메시지가_없는_방은_안내와_시스템_글만_있어도_뺀다(api_client, host, member, make_meetup, auth):
+    meetup = make_meetup('빈 방')
+    ChatMessage.objects.create(room=meetup.room, kind=ChatMessage.Kind.GUIDE, body='안내')
+    ChatMessage.objects.create(room=meetup.room, kind=ChatMessage.Kind.SYSTEM, body='누가 참석')
+    SeminarRequest.objects.create(member=member)
+    assert get(api_client, auth(host)).json() == {'rooms': []}

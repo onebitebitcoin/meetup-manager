@@ -13,12 +13,7 @@
     >
       {{ error }}
     </p>
-    <p
-      v-else-if="!values"
-      class="l-state"
-    >
-      불러오는 중
-    </p>
+    <LiteLoading v-else-if="!values" />
     <form
       v-else
       class="l-body"
@@ -93,6 +88,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { liteApi } from '../api'
 import { useLiteStore } from '../store'
+import LiteLoading from '../components/LiteLoading.vue'
 import LiteTopbar from '../components/LiteTopbar.vue'
 
 const FIELDS = [

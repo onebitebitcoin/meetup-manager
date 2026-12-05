@@ -32,6 +32,14 @@
             @changed="emit('changed')"
           />
           <button
+            v-if="meetup.my_status === 'going' && !meetup.cancelled"
+            type="button"
+            class="l-go-chat"
+            @click="router.push(`/m/${meetup.id}`)"
+          >
+            <MessageCircle :size="16" />채팅방 접속하기
+          </button>
+          <button
             type="button"
             class="l-more"
             @click="open(meetup)"
@@ -46,7 +54,7 @@
 
 <script setup>
 import { useRouter } from 'vue-router'
-import { ChevronRight } from 'lucide-vue-next'
+import { ChevronRight, MessageCircle } from 'lucide-vue-next'
 import { dateParts, koreanTime } from '../format'
 import { useLiteStore } from '../store'
 import LiteRsvpSwitch from './LiteRsvpSwitch.vue'

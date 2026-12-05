@@ -118,7 +118,7 @@ describe('LiteAdmin', () => {
     await flushPromises()
 
     expect(wrapper.find('input[type="password"]').exists()).toBe(true)
-    expect(useLiteStore().toast).toEqual({ message: '비밀번호가 맞지 않아요', kind: 'error' })
+    expect(useLiteStore().toast).toMatchObject({ message: '비밀번호가 맞지 않아요', kind: 'error' })
   })
 })
 

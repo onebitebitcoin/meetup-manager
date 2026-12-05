@@ -12,12 +12,7 @@
   >
     {{ error }}
   </p>
-  <p
-    v-else-if="!data"
-    class="l-state"
-  >
-    불러오는 중
-  </p>
+  <LiteLoading v-else-if="!data" />
   <div
     v-else
     class="l-body l-body-toast"
@@ -135,6 +130,7 @@ import { liteApi } from '../api'
 import { STATUS_LABEL, toSeoulIso, toSeoulParts } from '../format'
 import { useLiteStore } from '../store'
 import LiteMeetupForm from '../components/LiteMeetupForm.vue'
+import LiteLoading from '../components/LiteLoading.vue'
 import LiteTopbar from '../components/LiteTopbar.vue'
 
 const route = useRoute()

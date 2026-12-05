@@ -29,7 +29,7 @@ describe('LiteMeetupDetail (자세히 화면)', () => {
     push.mockReset()
   })
 
-  it('신청한 회원에게 모임 안내와 공지 확인하기를 보여 주고, 누르면 채팅방으로 간다', async () => {
+  it('신청한 회원에게 모임 안내와 채팅방 접속하기를 보여 주고, 누르면 채팅방으로 간다', async () => {
     useLiteStore().member = { id: 1, name: '지민', is_host: false }
     fetch.mockResolvedValue(jsonResponse(detail({ my_status: 'going' })))
     const { default: LiteMeetupDetail } = await import('@/lite/views/LiteMeetupDetail.vue')
@@ -38,7 +38,7 @@ describe('LiteMeetupDetail (자세히 화면)', () => {
     await flushPromises()
 
     expect(wrapper.findAll('.l-info dt').map((d) => d.text())).toEqual(['언제', '어디서', '정원', '대상', '내용'])
-    const button = wrapper.findAll('button').find((b) => b.text() === '공지 확인하기')
+    const button = wrapper.findAll('button').find((b) => b.text() === '채팅방 접속하기')
     await button.trigger('click')
     expect(push).toHaveBeenCalledWith('/m/5')
   })
@@ -48,7 +48,7 @@ describe('LiteMeetupDetail (자세히 화면)', () => {
     [3, '3'],
     [99, '99'],
     [150, '99+'],
-  ])('안 읽은 대화가 %i개면 공지 확인하기 배지는 %s', async (count, label) => {
+  ])('안 읽은 대화가 %i개면 채팅방 접속하기 배지는 %s', async (count, label) => {
     useLiteStore().member = { id: 1, name: '지민', is_host: false }
     fetch.mockResolvedValue(jsonResponse({ ...detail({ my_status: 'going' }), unread_count: count }))
     const { default: LiteMeetupDetail } = await import('@/lite/views/LiteMeetupDetail.vue')
@@ -61,14 +61,14 @@ describe('LiteMeetupDetail (자세히 화면)', () => {
     else expect(badge.text()).toBe(label)
   })
 
-  it('아직 신청하지 않았으면 공지 확인하기 대신 참석하기를 보여 준다', async () => {
+  it('아직 신청하지 않았으면 채팅방 접속하기 대신 참석하기를 보여 준다', async () => {
     fetch.mockResolvedValue(jsonResponse(detail()))
     const { default: LiteMeetupDetail } = await import('@/lite/views/LiteMeetupDetail.vue')
 
     const wrapper = mount(LiteMeetupDetail)
     await flushPromises()
 
-    expect(wrapper.text()).not.toContain('공지 확인하기')
+    expect(wrapper.text()).not.toContain('채팅방 접속하기')
     expect(wrapper.findAll('button').some((b) => b.text() === '참석하기')).toBe(true)
     // 참석하기 버튼은 초록 계열(go 클래스)이다
     expect(wrapper.findAll('button').find((b) => b.text() === '참석하기').classes()).toContain('go')

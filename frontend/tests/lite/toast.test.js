@@ -25,6 +25,6 @@ describe('LiteToast 색 구분', () => {
   it('act는 성공 알림에 지정한 종류를 쓴다', async () => {
     const store = useLiteStore()
     await store.act(() => Promise.resolve({}), '참석으로 바꿨어요', 'going')
-    expect(store.toast).toEqual({ message: '참석으로 바꿨어요', kind: 'going' })
+    expect(store.toast).toMatchObject({ message: '참석으로 바꿨어요', kind: 'going' })
   })
 })

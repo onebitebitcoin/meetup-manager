@@ -12,6 +12,7 @@
     >
       {{ error }}
     </p>
+    <LiteLoading v-else-if="!loaded" />
     <LiteRequestCard
       v-for="request in requests"
       :key="request.id"
@@ -26,11 +27,13 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Plus } from 'lucide-vue-next'
 import { liteApi } from '../api'
+import LiteLoading from './LiteLoading.vue'
 import LiteRequestCard from './LiteRequestCard.vue'
 
 const router = useRouter()
 const requests = ref([])
 const error = ref('')
+const loaded = ref(false)
 
 const replace = (next) => {
   requests.value = requests.value.map((r) => (r.id === next.id ? next : r))
@@ -42,5 +45,6 @@ onMounted(async () => {
   } catch (e) {
     error.value = e.message
   }
+  loaded.value = true
 })
 </script>

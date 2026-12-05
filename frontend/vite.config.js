@@ -9,8 +9,9 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
+      // 아이콘 원본(logo.png 1.5MB, svg 0.8MB)까지 미리 받으면 첫 방문 때 수 MB를 함께 내려받으므로 코드만 캐시한다
       workbox: {
-        globPatterns: ['**/*.{js,css,ico,png,svg,jpg,jpeg}'],
+        globPatterns: ['**/*.{js,css,ico}'],
         // 화면 HTML은 미리 저장하지 않고 매번 서버에서 받는다(네트워크가 끊겼을 때만 마지막 화면을 쓴다).
         // 그래야 새 배포와 공지가 캐시와 상관없이 바로 보인다.
         navigateFallback: null,
@@ -22,7 +23,7 @@ export default defineConfig({
           },
         ],
       },
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.ico'],
       manifest: {
         name: '한입 모임',
         short_name: '한입 모임',
@@ -35,17 +36,17 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: 'icons/logo.png',
+            src: 'icons/icon-192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            src: 'icons/logo.png',
+            src: 'icons/icon-512.png',
             sizes: '512x512',
             type: 'image/png',
           },
           {
-            src: 'icons/logo.png',
+            src: 'icons/icon-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any maskable',

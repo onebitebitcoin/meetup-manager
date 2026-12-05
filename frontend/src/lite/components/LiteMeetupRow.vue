@@ -35,6 +35,14 @@
         @changed="emit('changed')"
       />
       <button
+        v-if="meetup.my_status === 'going' && !meetup.cancelled"
+        type="button"
+        class="l-go-chat"
+        @click="router.push(`/m/${meetup.id}`)"
+      >
+        <MessageCircle :size="16" />채팅방 접속하기
+      </button>
+      <button
         type="button"
         class="l-more"
         @click="open"
@@ -48,7 +56,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ChevronRight } from 'lucide-vue-next'
+import { ChevronRight, MessageCircle } from 'lucide-vue-next'
 import { dateParts } from '../format'
 import { useLiteStore } from '../store'
 import LiteRsvpSwitch from './LiteRsvpSwitch.vue'
@@ -60,6 +68,6 @@ const router = useRouter()
 const store = useLiteStore()
 const parts = computed(() => dateParts(props.meetup.starts_at))
 
-// 줄과 자세히는 모임 정보 화면으로 보낸다. 신청한 회원은 거기서 "공지 확인하기"로 채팅방에 들어간다.
+// 줄과 자세히는 모임 정보 화면으로 보낸다. 신청한 회원은 거기서 "채팅방 접속하기"로 채팅방에 들어간다.
 const open = () => router.push(`/m/${props.meetup.id}/info`)
 </script>

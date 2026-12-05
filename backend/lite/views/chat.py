@@ -10,7 +10,7 @@ from ..auth import IsMember, IsOpenOrHost
 from ..models import ChatMessage, ChatRoom, LiteConfig, Rsvp, SeminarRequest
 from ..notify import send_telegram
 from ..serializers import message_obj
-from ..services import mark_read
+from ..services import JOINED_STATUSES, mark_read, peer_read_id
 from ..throttles import MessageSendThrottle
 from ..uploads import validate_attachment
 from .base import ApiError, LiteView, clean_text, get_or_404
@@ -30,7 +30,7 @@ def room_with_access(room_id, member):
             has_rsvp=Exists(
                 Rsvp.objects.filter(
                     member=member, meetup_id=OuterRef('meetup_id'),
-                    status__in=[Rsvp.Status.GOING, Rsvp.Status.MAYBE],
+                    status__in=JOINED_STATUSES,
                 )
             )
         ),
@@ -90,14 +90,20 @@ class RoomMessagesView(LiteView):
             messages = list(qs.filter(id__gt=parse_message_id(after, 'after')).order_by('id')[:MESSAGE_LIMIT])
             if messages:
                 mark_read(self.member, room, messages[-1].id)
-            return APIResponse.success({'messages': [message_obj(m) for m in messages], 'pinned': pinned})
+            return APIResponse.success({
+                'messages': [message_obj(m) for m in messages], 'pinned': pinned,
+                'peer_read_id': peer_read_id(room, self.member),
+            })
         if before not in (None, ''):
             qs = qs.filter(id__lt=parse_message_id(before, 'before'))
         messages, has_more = latest_page(qs, INITIAL_MESSAGE_LIMIT)
         # 이전 메시지(before)를 더 불러올 때는 읽은 위치를 바꾸지 않는다
         if messages and before in (None, ''):
             mark_read(self.member, room, messages[-1].id)
-        return APIResponse.success({'messages': [message_obj(m) for m in messages], 'has_more': has_more, 'pinned': pinned})
+        return APIResponse.success({
+            'messages': [message_obj(m) for m in messages], 'has_more': has_more, 'pinned': pinned,
+            'peer_read_id': peer_read_id(room, self.member),
+        })
 
     def post(self, request, room_id):
         room = self._room(room_id)

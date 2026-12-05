@@ -65,7 +65,7 @@ describe('LiteMeMenu 새 이름 받기', () => {
     expect(store.member.name).toBe(JSON.parse(init.body).name)
     expect(store.member.name).not.toBe('지민')
     expect(localStorage.getItem(TOKEN_KEY)).toBe('tok')
-    expect(store.toast).toEqual({ message: `이제 ${store.member.name}님이에요`, kind: 'ok' })
+    expect(store.toast).toMatchObject({ message: `이제 ${store.member.name}님이에요`, kind: 'ok' })
     expect(wrapper.find('.l-me-confirm').exists()).toBe(false)
   })
 

@@ -60,6 +60,7 @@ export const liteApi = {
     body: { current_password: currentPassword, new_password: newPassword },
   }),
   adminRooms: () => request('admin/rooms/'),
+  unread: () => request('unread/'),
   adminSettings: () => request('admin/settings/'),
   updateAdminSettings: (body) => request('admin/settings/', { method: 'PATCH', body }),
   home: () => request('home/'),
@@ -92,5 +93,6 @@ export const liteApi = {
   cancelMeetup: (id, cancelled) => request(`admin/meetups/${id}/cancel/`, { method: 'POST', body: { cancelled } }),
   removeAttendee: (meetupId, memberId) => request(`admin/meetups/${meetupId}/members/${memberId}/`, { method: 'DELETE' }),
   deleteMessage: (roomId, msgId) => request(`rooms/${roomId}/messages/${msgId}/`, { method: 'DELETE' }),
+  markRoomRead: (roomId, read) => request(`admin/rooms/${roomId}/read/`, { method: 'PUT', body: { read } }),
   pinMessage: (roomId, messageId) => request(`rooms/${roomId}/pin/`, { method: 'PUT', body: { message_id: messageId } }),
 }

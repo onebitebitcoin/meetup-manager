@@ -21,6 +21,7 @@
       ref="scroller"
       class="l-msgs"
     >
+      <LiteLoading v-if="!firstLoaded" />
       <button
         v-if="hasMore"
         type="button"
@@ -45,6 +46,7 @@
           :mine="message.kind === 'user' && message.member?.id === store.member?.id"
           :head="head"
           :time="time"
+          :read-state="readStateOf(message)"
           :menu-open="openMenuId === message.id"
           @toggle-menu="openMenuId = openMenuId === message.id ? null : message.id"
           @pin="pin(message.id)"
@@ -121,6 +123,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { FileText, Paperclip, Pin, Send, X } from 'lucide-vue-next'
 import { liteApi } from '../api'
 import { useLiteStore } from '../store'
+import LiteLoading from './LiteLoading.vue'
 import LiteMessage from './LiteMessage.vue'
 import { layoutMessages } from '../format'
 import { MAX_UPLOAD_BYTES, attachmentLabel } from '../attachment'
@@ -143,7 +146,11 @@ const previewUrl = ref('')
 const scroller = ref(null)
 const hasMore = ref(false)
 const loadingOlder = ref(false)
+// 첫 조회가 끝나기 전에는 빈 대화창 대신 로딩 표시를 보여 준다
+const firstLoaded = ref(false)
 const pinned = ref(null)
+// 1:1 방에서 상대가 마지막으로 읽은 메시지 id(모임 방은 null)
+const peerReadId = ref(null)
 const openMenuId = ref(null)
 const rows = computed(() => layoutMessages(messages.value))
 let timer = null
@@ -152,6 +159,12 @@ let failing = false
 // after 기준은 폴링으로 받은 마지막 id만 쓴다. 내가 보낸 메시지로 앞당기면 그 사이 다른 사람의 메시지가 누락된다.
 let lastPolled = 0
 let halted = false
+
+const readStateOf = (message) => {
+  if (peerReadId.value === null || message.kind !== 'user' || message.member?.id !== store.member?.id) return ''
+  // 읽은 메시지에는 아무것도 붙이지 않고, 아직 안 읽은 것만 표시한다
+  return message.id > peerReadId.value ? 'unread' : ''
+}
 
 const isAtBottom = () => {
   const box = scroller.value
@@ -190,6 +203,7 @@ const poll = async () => {
     // 첫 조회(after 없음)는 최신 100개만 오므로, 더 오래된 메시지가 있는지 응답으로 알 수 있다
     if (first) hasMore.value = !!data.has_more
     pinned.value = data.pinned ?? null
+    peerReadId.value = data.peer_read_id ?? null
     lastPolled = data.messages.reduce((max, m) => Math.max(max, m.id), lastPolled)
     if (await append(data.messages)) emit('received')
   } catch (error) {
@@ -202,6 +216,7 @@ const poll = async () => {
     failing = true
   } finally {
     polling = false
+    firstLoaded.value = true
   }
 }
 

@@ -47,6 +47,7 @@
       :room-id="meetup.room_id"
     />
   </template>
+  <LiteLoading v-else />
 </template>
 
 <script setup>
@@ -60,6 +61,7 @@ import LiteChat from '../components/LiteChat.vue'
 import LiteJoinRow from '../components/LiteJoinRow.vue'
 import LiteMeetupInfo from '../components/LiteMeetupInfo.vue'
 import LiteRoomBar from '../components/LiteRoomBar.vue'
+import LiteLoading from '../components/LiteLoading.vue'
 import LiteTopbar from '../components/LiteTopbar.vue'
 
 const route = useRoute()

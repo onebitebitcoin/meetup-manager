@@ -25,10 +25,13 @@ export const useLiteStore = defineStore('lite', () => {
     writeToken(value)
   }
 
+  // id가 바뀌면 같은 문구가 연달아 와도 알림이 다시 나타나는 효과를 보여 준다
+  let toastSeq = 0
   const notify = (message, kind = 'ok') => {
     clearTimeout(toastTimer)
-    toast.value = { message, kind }
-    toastTimer = setTimeout(() => { toast.value = null }, kind === 'error' ? 3500 : 1800)
+    toastSeq += 1
+    toast.value = { message, kind, id: toastSeq }
+    toastTimer = setTimeout(() => { toast.value = null }, kind === 'error' ? 3500 : 2500)
   }
 
   // 서버 호출을 감싸 성공/실패 토스트를 띄운다. 실패하면 null을 반환한다.

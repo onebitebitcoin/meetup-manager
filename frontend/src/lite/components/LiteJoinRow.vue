@@ -3,15 +3,23 @@
     <button
       :class="compact ? 'l-pill-btn go' : 'l-btn go'"
       :disabled="busy || store.rsvpClosed"
+      :aria-busy="busy"
       @click.stop="join"
     >
-      {{ store.rsvpClosed ? '신청 마감' : '참석하기' }}
+      <LoaderCircle
+        v-if="busy"
+        class="l-spin"
+        :size="18"
+        aria-hidden="true"
+      />
+      {{ busy ? '신청 중' : store.rsvpClosed ? '신청 마감' : '참석하기' }}
     </button>
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
+import { LoaderCircle } from 'lucide-vue-next'
 import { liteApi } from '../api'
 import { useLiteStore } from '../store'
 

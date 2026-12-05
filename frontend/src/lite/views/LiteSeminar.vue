@@ -38,6 +38,7 @@
       @sent="refresh"
     />
   </template>
+  <LiteLoading v-else />
 </template>
 
 <script setup>
@@ -48,6 +49,7 @@ import { liteApi } from '../api'
 import { chatBackTo, MODE_LABEL, SEMINAR_STATUS_LABEL } from '../format'
 import { useLiteStore } from '../store'
 import LiteChat from '../components/LiteChat.vue'
+import LiteLoading from '../components/LiteLoading.vue'
 import LiteTopbar from '../components/LiteTopbar.vue'
 
 const STATUS_CLASS = { guide: 'none', received: 'maybe', confirmed: 'going' }

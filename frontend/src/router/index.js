@@ -1,21 +1,21 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import LoginView from '@/views/LoginView.vue'
-import RegisterView from '@/views/RegisterView.vue'
-import DashboardView from '@/views/DashboardView.vue'
-import AdminView from '@/views/AdminView.vue'
-import MeetupCreateView from '@/views/MeetupCreateView.vue'
-import MeetupDetailView from '@/views/MeetupDetailView.vue'
-import TaskListView from '@/views/TaskListView.vue'
-import TaskSubmitView from '@/views/TaskSubmitView.vue'
-import TaskManageView from '@/views/TaskManageView.vue'
-import TaskSubmissionsView from '@/views/TaskSubmissionsView.vue'
-import SettingsView from '@/views/SettingsView.vue'
-import HelpView from '@/views/HelpView.vue'
-import ReviewFeedView from '@/views/ReviewFeedView.vue'
-import WriteReviewView from '@/views/WriteReviewView.vue'
-import MeetupPaymentLinkView from '@/views/MeetupPaymentLinkView.vue'
-import PaymentQRView from '@/views/PaymentQRView.vue'
+const LoginView = () => import('@/views/LoginView.vue')
+const RegisterView = () => import('@/views/RegisterView.vue')
+const DashboardView = () => import('@/views/DashboardView.vue')
+const AdminView = () => import('@/views/AdminView.vue')
+const MeetupCreateView = () => import('@/views/MeetupCreateView.vue')
+const MeetupDetailView = () => import('@/views/MeetupDetailView.vue')
+const TaskListView = () => import('@/views/TaskListView.vue')
+const TaskSubmitView = () => import('@/views/TaskSubmitView.vue')
+const TaskManageView = () => import('@/views/TaskManageView.vue')
+const TaskSubmissionsView = () => import('@/views/TaskSubmissionsView.vue')
+const SettingsView = () => import('@/views/SettingsView.vue')
+const HelpView = () => import('@/views/HelpView.vue')
+const ReviewFeedView = () => import('@/views/ReviewFeedView.vue')
+const WriteReviewView = () => import('@/views/WriteReviewView.vue')
+const MeetupPaymentLinkView = () => import('@/views/MeetupPaymentLinkView.vue')
+const PaymentQRView = () => import('@/views/PaymentQRView.vue')
 
 // 예전 주소로 들어오면 /legacy 아래 같은 화면으로 보낸다. /admin은 LITE 운영자 화면이 쓰므로 넣지 않는다.
 const LEGACY_PATHS = [

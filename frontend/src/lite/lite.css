@@ -91,7 +91,14 @@ button.l-chip { min-height: 32px; padding-inline: 12px; border: 0; }
 .l-fab { position: fixed; z-index: 40; right: max(16px, calc((100vw - 480px) / 2 + 16px)); bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .l-fab-btn { width: auto; height: 52px; border-radius: 999px; border: 0; background: var(--lite-ink); color: #FFFFFF; display: inline-flex; place-items: center; min-width: 56px; padding: 0 20px; align-items: center; justify-content: center; gap: 8px; }
 .l-fab-ask { font-size: 16px; font-weight: 700; }
-.l-fab-menu { display: flex; flex-direction: column; width: min(280px, calc(100vw - 32px)); background: var(--lite-surface); border: 1px solid var(--lite-line); border-radius: 14px; overflow: hidden; }
+.l-fab-btn { position: relative; }
+.l-fab-badge { position: absolute; top: -6px; right: -4px; box-shadow: 0 0 0 2px var(--lite-surface); }
+.l-fab-room { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.l-fab-room span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--lite-muted); font-size: 14px; font-weight: 400; }
+.l-fab-empty { margin: 0; padding: 16px 14px; color: var(--lite-muted); font-size: 15px; }
+.l-go-chat { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--lite-ink); color: #FFFFFF; font-size: 15px; font-weight: 700; }
+.l-switch.maybe .l-switch-label { color: var(--lite-muted); }
+.l-fab-menu { display: flex; flex-direction: column; width: min(280px, calc(100vw - 32px)); background: var(--lite-surface); border: 1px solid var(--lite-line); border-radius: 14px; overflow-x: hidden; overflow-y: auto; max-height: min(60vh, 420px); }
 .l-fab-menu button { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; border: 0; background: none; text-align: left; font-size: 16px; font-weight: 600; }
 .l-fab-menu button + button { border-top: 1px solid var(--lite-line); }
 .l-fab-menu button:active { background: var(--lite-sunk); }
@@ -126,6 +133,13 @@ button.l-chip { min-height: 32px; padding-inline: 12px; border: 0; }
 .l-bub-row { display: flex; align-items: flex-end; gap: 5px; }
 .l-msg.mine .l-bub-row { flex-direction: row-reverse; }
 .l-time { flex: none; font-size: 12px; color: var(--lite-muted); line-height: 1.4; }
+.l-meta { flex: none; display: flex; flex-direction: column; align-items: flex-start; }
+.l-msg.mine .l-meta { align-items: flex-end; }
+.l-read { font-size: 12px; font-weight: 700; line-height: 1.4; color: var(--lite-muted); }
+.l-read.unread { color: var(--lite-ink); background: var(--lite-yellow); border-radius: 6px; padding: 0 5px; }
+.l-room-row { border-bottom: 1px solid var(--lite-line); }
+.l-room-row .l-row-btn { border-bottom: 0; }
+.l-read-toggle { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--lite-line-strong); border-radius: 10px; background: var(--lite-surface); color: var(--lite-ink); font-size: 14px; font-weight: 700; }
 .l-day { align-self: center; font-size: 13px; color: var(--lite-muted); padding: 6px 0 2px; }
 .l-bub { background: var(--lite-sunk); border: 1px solid transparent; border-radius: 4px 16px 16px 16px; padding: 8px 13px; font-size: 16px; overflow-wrap: anywhere; white-space: pre-line; }
 /* 전역 user-select: none(style.css)을 말풍선과 모임 정보 값에서만 풀어 복사할 수 있게 한다 */
@@ -175,7 +189,12 @@ button.l-chip { min-height: 32px; padding-inline: 12px; border: 0; }
 .l-onb { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 28px 24px; }
 .l-onb h2 { font-size: 24px; }
 .l-logo { width: 48px; height: 48px; border-radius: 12px; background: var(--lite-accent); color: var(--lite-accent-ink); display: grid; place-items: center; }
-.l-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 76px; width: calc(100% - 32px); max-width: 448px; background: var(--lite-ink); color: var(--lite-paper); border-radius: 10px; padding: 10px 14px; font-size: 14px; display: flex; gap: 8px; align-items: center; z-index: 50; }
+/* 알림은 상단 바(높이 53px) 바로 아래에 띄운다. 아래쪽은 문의 버튼·입력창과 겹쳐 눈에 잘 띄지 않았고, 상단 바를 덮으면 뒤로 가기를 가린다. */
+.l-toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(60px + env(safe-area-inset-top)); width: calc(100% - 32px); max-width: 448px; background: var(--lite-ink); color: var(--lite-paper); border-radius: 12px; padding: 12px 16px; font-size: 16px; font-weight: 600; display: flex; gap: 10px; align-items: center; z-index: 60; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); }
+.l-toast-enter-active { transition: opacity .2s ease-out, transform .2s ease-out; }
+.l-toast-leave-active { transition: opacity .15s ease-in; }
+.l-toast-enter-from { opacity: 0; transform: translate(-50%, -12px); }
+.l-toast-leave-to { opacity: 0; }
 .l-toast.error { font-weight: 600; }
 .l-toast.error svg { color: var(--lite-yellow); }
 /* 참석·불참 응답 알림은 스위치와 같은 초록·빨강으로 구분한다(흰 글자 대비 4.5:1 이상) */
@@ -322,6 +341,27 @@ textarea.l-field { min-height: 88px; resize: vertical; }
 
 /* 홈 제목은 화면의 이름표 역할이라 다른 화면 제목보다 크게 쓴다 */
 .lite-shell:has(.l-home) .l-top h2 { font-size: 24px; letter-spacing: -0.02em; }
+
+/* 로딩 표시: 데이터를 받는 동안 빈 화면 대신 보여 준다 */
+.l-loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 32px 16px; color: var(--lite-muted); font-size: 15px; font-weight: 600; }
+.l-msgs > .l-loading { margin: auto 0; }
+.l-spin { animation: l-spin .8s linear infinite; flex: none; }
+@keyframes l-spin { to { transform: rotate(360deg); } }
+/* 화면 이동 중 상단 진행 막대. 금방 끝나는 이동에서는 깜빡이지 않게 잠깐 늦게 나타난다. */
+.l-navbar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 70; background: var(--lite-yellow); transform-origin: left; opacity: 0; animation: l-navbar 1.2s ease-out .15s forwards; }
+@keyframes l-navbar { from { opacity: 1; transform: scaleX(.05); } to { opacity: 1; transform: scaleX(.85); } }
+/* 참석 스위치 저장 중: 흐리게 만들지 않고 손잡이 안에 회전 표시를 띄운다 */
+.l-switch.saving:disabled { opacity: 1; }
+.l-switch.saving .l-switch-thumb::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 2px solid var(--lite-line-strong); border-top-color: var(--lite-ink); animation: l-spin .7s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .l-spin, .l-switch.saving .l-switch-thumb::after { animation-duration: 1.6s; }
+  .l-navbar { animation: none; opacity: 1; transform: scaleX(.6); }
+  .l-toast-enter-active, .l-toast-leave-active { transition: none; }
+}
+
+/* 참석한 모임은 스위치·채팅방 접속하기·자세히가 한 줄에 다 들어가지 않으므로 좁은 화면에서 줄바꿈한다 */
+.l-mrow-actions, .l-next-actions { flex-wrap: wrap; row-gap: 8px; }
+.l-go-chat, .l-more, .l-switch-label { white-space: nowrap; }
 
 /* 항시 공지: 홈과 모임 상세 맨 위에 머스타드 바탕으로 띄운다 */
 .l-notice { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--lite-yellow-soft); color: var(--lite-ink); font-size: 15px; line-height: 1.5; }

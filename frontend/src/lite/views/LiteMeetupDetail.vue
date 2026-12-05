@@ -39,7 +39,7 @@
       <component
         :is="locked ? Lock : Megaphone"
         :size="20"
-      />공지 확인하기
+      />채팅방 접속하기
       <span
         v-if="unread > 0 && !locked"
         class="l-badge"
@@ -52,6 +52,7 @@
       @done="openRoom"
     />
   </div>
+  <LiteLoading v-else />
 </template>
 
 <script setup>
@@ -63,6 +64,7 @@ import { useLiteStore } from '../store'
 import LiteJoinRow from '../components/LiteJoinRow.vue'
 import LiteMeetupInfo from '../components/LiteMeetupInfo.vue'
 import LiteNoticeBanner from '../components/LiteNoticeBanner.vue'
+import LiteLoading from '../components/LiteLoading.vue'
 import LiteTopbar from '../components/LiteTopbar.vue'
 
 // 홈의 "자세히"에서 오는 모임 정보 화면. 채팅방(/m/:id)으로 가기 전 단계다.
