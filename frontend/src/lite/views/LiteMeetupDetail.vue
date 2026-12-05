@@ -5,6 +5,7 @@
   >
     <span />
   </LiteTopbar>
+  <LiteNoticeBanner />
   <p
     v-if="error"
     class="l-state"
@@ -61,6 +62,7 @@ import { liteApi } from '../api'
 import { useLiteStore } from '../store'
 import LiteJoinRow from '../components/LiteJoinRow.vue'
 import LiteMeetupInfo from '../components/LiteMeetupInfo.vue'
+import LiteNoticeBanner from '../components/LiteNoticeBanner.vue'
 import LiteTopbar from '../components/LiteTopbar.vue'
 
 // 홈의 "자세히"에서 오는 모임 정보 화면. 채팅방(/m/:id)으로 가기 전 단계다.

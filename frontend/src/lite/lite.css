@@ -322,3 +322,11 @@ textarea.l-field { min-height: 88px; resize: vertical; }
 
 /* 홈 제목은 화면의 이름표 역할이라 다른 화면 제목보다 크게 쓴다 */
 .lite-shell:has(.l-home) .l-top h2 { font-size: 24px; letter-spacing: -0.02em; }
+
+/* 항시 공지: 홈과 모임 상세 맨 위에 머스타드 바탕으로 띄운다 */
+.l-notice { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--lite-yellow-soft); color: var(--lite-ink); font-size: 15px; line-height: 1.5; }
+.l-notice p { margin: 0; word-break: keep-all; }
+.l-notice a { color: var(--lite-ink); font-weight: 700; text-decoration: underline; word-break: break-all; }
+.l-notice-icon { flex: none; margin-top: 2px; }
+.l-intro + .l-notice, .l-top + .l-notice { margin: 8px 8px 0; }
+@media (min-width: 400px) { .l-top + .l-notice { margin-inline: 12px; } }

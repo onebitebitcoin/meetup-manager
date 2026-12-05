@@ -14,6 +14,7 @@
       class="l-body l-home"
       :class="{ 'l-body-fab': !store.isHost && store.isOpen }"
     >
+      <LiteNoticeBanner />
       <div
         v-if="store.isHost && loaded"
         class="l-bar"
@@ -101,6 +102,7 @@ import { useLiteStore } from '../store'
 import LiteFab from '../components/LiteFab.vue'
 import LiteMeetupRow from '../components/LiteMeetupRow.vue'
 import LiteNextCard from '../components/LiteNextCard.vue'
+import LiteNoticeBanner from '../components/LiteNoticeBanner.vue'
 import LiteRequestEntry from '../components/LiteRequestEntry.vue'
 import LiteSeminarCard from '../components/LiteSeminarCard.vue'
 import LiteTopbar from '../components/LiteTopbar.vue'
