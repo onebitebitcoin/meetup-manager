@@ -2,10 +2,10 @@
   <div :class="compact ? 'l-join-compact' : 'l-btn-row'">
     <button
       :class="compact ? 'l-pill-btn go' : 'l-btn go'"
-      :disabled="busy"
+      :disabled="busy || store.rsvpClosed"
       @click.stop="join"
     >
-      참석하기
+      {{ store.rsvpClosed ? '신청 마감' : '참석하기' }}
     </button>
   </div>
 </template>

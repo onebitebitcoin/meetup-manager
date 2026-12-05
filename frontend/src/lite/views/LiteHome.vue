@@ -122,6 +122,7 @@ const load = async () => {
   try {
     home.value = await liteApi.home()
     store.isOpen = home.value.is_open
+    store.rsvpClosed = home.value.rsvp_closed === true
     error.value = ''
     loaded.value = true
   } catch (e) {

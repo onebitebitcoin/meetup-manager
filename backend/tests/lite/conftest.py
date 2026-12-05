@@ -26,6 +26,12 @@ def opened(db):
 
 
 @pytest.fixture(autouse=True)
+def rsvp_accepting(settings):
+    """기존 시나리오는 신청을 받는 상태를 전제로 한다. 신청 마감은 test_rsvp_closed.py에서 따로 본다."""
+    settings.LITE_RSVP_CLOSED = False
+
+
+@pytest.fixture(autouse=True)
 def default_open(request):
     if 'closed' not in request.keywords:
         request.getfixturevalue('opened')

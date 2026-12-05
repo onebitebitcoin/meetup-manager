@@ -1,6 +1,7 @@
 import logging
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -99,6 +100,7 @@ class HomeView(LiteView):
             'seminars': seminars,
             'ready_request_count': ready,
             'is_open': LiteConfig.get().is_open,
+            'rsvp_closed': settings.LITE_RSVP_CLOSED,
         })
 
 
@@ -178,6 +180,7 @@ class MeetupDetailView(LiteView):
             'audience': meetup.audience,
             'unread_count': unread,
             'is_open': LiteConfig.get().is_open,
+            'rsvp_closed': settings.LITE_RSVP_CLOSED,
         })
 
 
@@ -197,6 +200,8 @@ class RsvpView(LiteView):
         new_status = self.json_body().get('status')
         if new_status not in RSVP_LABELS:
             raise ApiError('참석 상태는 going, maybe, no 중 하나여야 해요')
+        if settings.LITE_RSVP_CLOSED and new_status != Rsvp.Status.NO:
+            raise ApiError('지금은 참석 신청을 받지 않아요', 403)
         with transaction.atomic():
             meetup = get_or_404(Meetup.objects.select_for_update(), '모임을 찾을 수 없어요', pk=meetup_id)
             ensure_not_cancelled(meetup)

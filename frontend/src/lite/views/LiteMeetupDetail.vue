@@ -93,6 +93,7 @@ const load = async () => {
     audience.value = data.audience || ''
     unread.value = data.unread_count || 0
     store.isOpen = data.is_open
+    store.rsvpClosed = data.rsvp_closed === true
     error.value = ''
   } catch (e) {
     error.value = e.message

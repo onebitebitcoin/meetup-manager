@@ -145,6 +145,9 @@ WHITENOISE_ROOT = str(BASE_DIR / 'frontend_dist') if (BASE_DIR / 'frontend_dist'
 # index.html·sw.js 같은 진입 파일은 캐시하지 않아 새 배포가 바로 보이게 한다
 WHITENOISE_ADD_HEADERS_FUNCTION = add_no_cache_headers
 
+# 모임 참석 신청 마감: true면 참석·미정 신청을 막는다(불참으로 바꾸는 것은 허용). 다시 받으려면 false로 둔다.
+LITE_RSVP_CLOSED = os.environ.get('LITE_RSVP_CLOSED', 'true').lower() in {'1', 'true', 'yes', 'on'}
+
 # Media files
 MEDIA_URL = '/media/'
 SERVE_MEDIA_FILES = os.environ.get("SERVE_MEDIA_FILES", str(DEBUG)).lower() in {"1", "true", "yes", "on"}

@@ -6,7 +6,7 @@
     :class="going ? 'going' : 'no'"
     :aria-checked="going"
     :aria-label="`${meetup.title} 참석`"
-    :disabled="busy"
+    :disabled="busy || (store.rsvpClosed && !going)"
     @click="toggle"
   >
     <span class="l-switch-track"><span class="l-switch-thumb" /></span>

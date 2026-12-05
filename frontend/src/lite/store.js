@@ -16,6 +16,8 @@ export const useLiteStore = defineStore('lite', () => {
   const isHost = computed(() => !!member.value?.is_host)
   // 오픈 전(isOpen=false)에는 운영자가 아니면 목록만 보고 참석·채팅·세미나·요청을 쓸 수 없다. 홈·모임 정보 응답으로 채운다.
   const isOpen = ref(false)
+  // 참석 신청 마감(서버 설정). 홈·모임 정보 응답으로 채우고, true면 참석 버튼을 막는다.
+  const rsvpClosed = ref(false)
   const canJoin = computed(() => isHost.value || isOpen.value)
 
   const setToken = (value) => {
@@ -126,5 +128,5 @@ export const useLiteStore = defineStore('lite', () => {
     return false
   }
 
-  return { token, member, ready, toast, hasToken, isHost, isOpen, canJoin, setToken, notify, act, init, ensureMember, claimHost, adminLogin, recover, renameRandom }
+  return { token, member, ready, toast, hasToken, isHost, isOpen, rsvpClosed, canJoin, setToken, notify, act, init, ensureMember, claimHost, adminLogin, recover, renameRandom }
 })
