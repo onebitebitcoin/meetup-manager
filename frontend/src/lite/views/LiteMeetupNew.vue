@@ -38,7 +38,7 @@ const store = useLiteStore()
 const busy = ref(false)
 const fromRequest = ref(null)
 const initial = ref({})
-const form = ref({ title: '', date: '', time: '', location: '', capacity: 15, audience: '', description: '' })
+const form = ref({ title: '', date: '', time: '', location: '', capacity: 15, audience: '', description: '', join_guide: '', chat_url: '' })
 
 const submit = async () => {
   const f = form.value
@@ -55,11 +55,13 @@ const submit = async () => {
   }
   if (f.audience.trim()) payload.audience = f.audience.trim()
   if (f.description.trim()) payload.description = f.description.trim()
+  if (f.join_guide.trim()) payload.join_guide = f.join_guide.trim()
+  if (f.chat_url.trim()) payload.chat_url = f.chat_url.trim()
   if (fromRequest.value) payload.request_id = fromRequest.value.id
   busy.value = true
   const data = await store.act(() => liteApi.createMeetup(payload), '열었어요')
   busy.value = false
-  if (data) router.push(`/m/${data.meetup.id}`)
+  if (data) router.push(`/admin/m/${data.meetup.id}`)
 }
 
 const loadRequest = async (id) => {

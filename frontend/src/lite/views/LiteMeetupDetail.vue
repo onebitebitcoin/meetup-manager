@@ -27,29 +27,74 @@
       :description="description"
       :audience="audience"
     />
-    <!-- 신청한 회원과 운영자는 채팅방에서 공지를 본다. 아직 신청하지 않았으면 신청부터 받는다.
-         오픈 전에는 버튼을 보여 주되 누를 수 없게 막는다. -->
-    <button
-      v-if="store.isHost || locked || joined"
-      type="button"
-      class="l-btn p"
-      :disabled="locked"
-      @click="openRoom"
+    <!-- 신청한 회원(과 운영자)에게만 참석 안내와 오픈채팅방 링크를 보여 준다 -->
+    <section
+      v-if="joined || store.isHost"
+      class="l-attend"
     >
-      <component
-        :is="locked ? Lock : Megaphone"
-        :size="20"
-      />채팅방 접속하기
-      <span
-        v-if="unread > 0 && !locked"
-        class="l-badge"
-        :aria-label="`안 읽은 대화 ${unread}개`"
-      >{{ unread > 99 ? '99+' : unread }}</span>
-    </button>
-    <LiteJoinRow
+      <div
+        v-if="joined"
+        class="l-attend-head"
+      >
+        <CircleCheck :size="22" />{{ store.member?.name }}님, 참석 신청했어요
+      </div>
+      <p
+        v-if="joinGuide"
+        class="l-attend-guide"
+      >
+        <LiteLinkText :text="joinGuide" />
+      </p>
+      <a
+        v-if="chatUrl"
+        class="l-btn p"
+        :href="chatUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <MessageCircle :size="20" />오픈채팅방 들어가기
+      </a>
+      <p
+        v-if="store.isHost && !joinGuide && !chatUrl"
+        class="l-attend-guide"
+      >
+        참석 안내와 오픈채팅방 링크는 모임 관리에서 입력해요
+      </p>
+      <template v-if="joined && !meetup.cancelled">
+        <div
+          v-if="confirmingCancel"
+          class="l-confirm"
+        >
+          <span>참석을 취소할까요?</span>
+          <button
+            class="l-btn p"
+            :disabled="busy"
+            @click="cancelAttend"
+          >
+            취소하기
+          </button>
+          <button
+            class="l-btn s"
+            :disabled="busy"
+            @click="confirmingCancel = false"
+          >
+            그만두기
+          </button>
+        </div>
+        <button
+          v-else
+          type="button"
+          class="l-attend-cancel"
+          @click="confirmingCancel = true"
+        >
+          참석 취소
+        </button>
+      </template>
+    </section>
+    <LiteJoinForm
       v-else-if="!notice"
       :meetup="meetup"
-      @done="openRoom"
+      :auto-start="route.query.join === '1'"
+      @done="load"
     />
   </div>
   <LiteLoading v-else />
@@ -57,32 +102,34 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { Lock, Megaphone } from 'lucide-vue-next'
+import { useRoute } from 'vue-router'
+import { CircleCheck, MessageCircle } from 'lucide-vue-next'
 import { liteApi } from '../api'
 import { useLiteStore } from '../store'
-import LiteJoinRow from '../components/LiteJoinRow.vue'
+import LiteJoinForm from '../components/LiteJoinForm.vue'
+import LiteLinkText from '../components/LiteLinkText.vue'
 import LiteMeetupInfo from '../components/LiteMeetupInfo.vue'
 import LiteNoticeBanner from '../components/LiteNoticeBanner.vue'
 import LiteLoading from '../components/LiteLoading.vue'
 import LiteTopbar from '../components/LiteTopbar.vue'
 
-// 홈의 "자세히"에서 오는 모임 정보 화면. 채팅방(/m/:id)으로 가기 전 단계다.
+// 홈의 "자세히"·"참석하기"에서 오는 모임 정보 화면. 참석 신청과 참석 안내·오픈채팅 링크를 여기서 다룬다.
 const route = useRoute()
-const router = useRouter()
 const store = useLiteStore()
 const meetup = ref(null)
 const description = ref('')
 const audience = ref('')
-// 채팅방에서 아직 읽지 않은 대화 수(신청한 회원·운영자만 서버가 센다)
-const unread = ref(0)
+// 서버는 신청한 회원과 운영자에게만 값을 보내고, 그 밖에는 null을 보낸다
+const joinGuide = ref('')
+const chatUrl = ref('')
 const error = ref('')
+const busy = ref(false)
+const confirmingCancel = ref(false)
 
 const joined = computed(() => ['going', 'maybe'].includes(meetup.value?.my_status))
-const locked = computed(() => !store.isHost && !store.isOpen)
 const notice = computed(() => {
   if (store.isHost) return ''
-  if (locked.value) return '오픈 준비 중이에요'
+  if (!store.isOpen) return '오픈 준비 중이에요'
   if (meetup.value?.cancelled) return '취소된 모임이에요'
   return ''
 })
@@ -93,7 +140,8 @@ const load = async () => {
     meetup.value = data.meetup
     description.value = data.description || ''
     audience.value = data.audience || ''
-    unread.value = data.unread_count || 0
+    joinGuide.value = data.join_guide || ''
+    chatUrl.value = data.chat_url || ''
     store.isOpen = data.is_open
     store.rsvpClosed = data.rsvp_closed === true
     error.value = ''
@@ -103,7 +151,13 @@ const load = async () => {
   }
 }
 
-const openRoom = () => router.push(`/m/${route.params.id}`)
+const cancelAttend = async () => {
+  busy.value = true
+  const data = await store.act(() => liteApi.rsvp(meetup.value.id, 'no'), '참석을 취소했어요', 'no')
+  busy.value = false
+  confirmingCancel.value = false
+  if (data) await load()
+}
 
 onMounted(load)
 watch(() => route.params.id, load)

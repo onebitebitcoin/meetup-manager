@@ -73,13 +73,12 @@ describe('운영자 방 목록 읽음 표시 버튼', () => {
 
   const rooms = () => ({
     rooms: [
-      { room_id: 1, kind: 'meetup', title: '모임', meetup_id: 5, cancelled: false, last_message: { body: 'a', created_at: '2026-10-14T00:00:00Z' }, unread_count: 0 },
       { room_id: 2, kind: 'seminar', title: '1:1 · 지민', seminar_id: 7, cancelled: false, last_message: { body: 'b', created_at: '2026-10-14T00:00:00Z' }, unread_count: 2 },
       { room_id: 3, kind: 'seminar', title: '1:1 · 수아', seminar_id: 8, cancelled: false, last_message: null, unread_count: 0 },
     ],
   })
 
-  it('1:1 방에만 버튼이 있고, 안 읽은 방은 읽음 표시, 읽은 방은 안 읽음 표시를 보낸다', async () => {
+  it('메시지가 있는 1:1 방에만 버튼이 있고, 안 읽은 방은 읽음 표시, 읽은 방은 안 읽음 표시를 보낸다', async () => {
     fetch.mockImplementation((url, opts) => {
       if (opts?.method === 'PUT') return Promise.resolve(json({ unread_count: JSON.parse(opts.body).read ? 0 : 1 }))
       return Promise.resolve(json(rooms()))
@@ -89,7 +88,7 @@ describe('운영자 방 목록 읽음 표시 버튼', () => {
     await flushPromises()
 
     const buttons = wrapper.findAll('.l-read-toggle')
-    expect(buttons).toHaveLength(1) // 메시지가 없는 1:1 방과 모임 방은 없다
+    expect(buttons).toHaveLength(1) // 메시지가 없는 1:1 방에는 없다
     expect(buttons[0].text()).toBe('읽음으로 표시')
 
     await buttons[0].trigger('click')

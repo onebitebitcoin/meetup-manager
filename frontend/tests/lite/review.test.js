@@ -4,7 +4,6 @@ import { setActivePinia, createPinia } from 'pinia'
 import { useLiteStore } from '@/lite/store'
 import LiteChat from '@/lite/components/LiteChat.vue'
 import LiteHome from '@/lite/views/LiteHome.vue'
-import LiteMeetupCard from '@/lite/components/LiteMeetupCard.vue'
 import LiteRecover from '@/lite/views/LiteRecover.vue'
 import LiteHostClaim from '@/lite/views/LiteHostClaim.vue'
 
@@ -143,19 +142,6 @@ describe('LiteHome 빈 상태', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('예정된 모임이 없어요')
-  })
-})
-
-describe('LiteMeetupCard 구조', () => {
-  it('신청 버튼은 카드 이동 버튼의 형제이고 중첩되지 않는다', () => {
-    setActivePinia(createPinia())
-    useLiteStore().member = { id: 1, name: '지민', is_host: false }
-    const meetup = { id: 5, title: 't', starts_at: '2026-10-25T10:30:00Z', location: 'l', capacity: 10, going_count: 1, my_status: null, is_today: false }
-    const wrapper = mount(LiteMeetupCard, { props: { meetup } })
-
-    expect(wrapper.find('[role="button"]').exists()).toBe(false)
-    expect(wrapper.find('button button').exists()).toBe(false)
-    expect(wrapper.findAll('button').length).toBe(2)
   })
 })
 

@@ -26,11 +26,6 @@
           {{ room.title }}
         </div>
         <div class="l-sub">
-          <span class="l-chip">{{ room.kind === 'seminar' ? '세미나' : '모임' }}</span>
-          <span
-            v-if="room.cancelled"
-            class="l-chip no"
-          >취소됨</span>
           <span>{{ preview(room) }}</span>
         </div>
       </div>
@@ -43,7 +38,7 @@
       </div>
     </button>
     <button
-      v-if="room.kind === 'seminar' && room.last_message"
+      v-if="room.last_message"
       type="button"
       class="l-read-toggle"
       :disabled="busyId === room.room_id"
@@ -77,7 +72,7 @@ const error = ref('')
 const loaded = ref(false)
 const busyId = ref(null)
 
-const pathOf = (room) => (room.kind === 'seminar' ? `/seminar/${room.seminar_id}?from=admin` : `/m/${room.meetup_id}?from=admin`)
+const pathOf = (room) => `/seminar/${room.seminar_id}?from=admin`
 
 const preview = (room) => {
   if (!room.last_message) return '메시지가 없어요'

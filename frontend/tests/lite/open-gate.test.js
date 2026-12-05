@@ -13,7 +13,7 @@ const jsonResponse = (body, status = 200) => ({ ok: status < 400, status, json: 
 
 const card = (over = {}) => ({
   id: 5, title: '멀티시그 지갑 실습', starts_at: '2099-11-08T05:00:00Z', location: '강남 토즈', capacity: 15,
-  going_count: 3, maybe_count: 0, my_status: null, from_request: false, is_today: false, room_id: 9,
+  going_count: 3, maybe_count: 0, my_status: null, from_request: false, is_today: false,
   thumb_url: null, cancelled: false, ...over,
 })
 
@@ -65,10 +65,10 @@ describe('오픈 전 잠금', () => {
     expect(useLiteStore().toast).toMatchObject({ message: '오픈했어요', kind: 'ok' })
   })
 
-  it('오픈 전이면 자세히 화면에서 채팅방 접속하기를 비활성화하고 참석하기는 숨긴다', async () => {
+  it('오픈 전이면 자세히 화면에서 참석하기를 숨긴다', async () => {
     useLiteStore().member = { id: 1, name: '지민', is_host: false }
     fetch.mockResolvedValue(jsonResponse({
-      meetup: card({ my_status: 'going' }), description: '', audience: '', is_open: false,
+      meetup: card(), description: '', audience: '', is_open: false,
     }))
     const { default: LiteMeetupDetail } = await import('@/lite/views/LiteMeetupDetail.vue')
 
@@ -76,8 +76,6 @@ describe('오픈 전 잠금', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('오픈 준비 중이에요')
-    const button = wrapper.findAll('button').find((b) => b.text().includes('채팅방 접속하기'))
-    expect(button.attributes('disabled')).toBeDefined()
     expect(wrapper.text()).not.toContain('참석하기')
   })
 })

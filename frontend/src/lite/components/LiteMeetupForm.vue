@@ -53,6 +53,23 @@
       placeholder="어떤 내용을 다루나요?"
       aria-label="설명"
     />
+    <!-- 참석 신청한 사람에게만 보이는 안내와 오픈채팅방 링크 -->
+    <textarea
+      v-model="form.join_guide"
+      class="l-field"
+      maxlength="1000"
+      placeholder="참석 안내 (신청한 분께만 보여요)"
+      aria-label="참석 안내"
+    />
+    <input
+      v-model="form.chat_url"
+      class="l-field"
+      type="url"
+      inputmode="url"
+      maxlength="300"
+      placeholder="오픈채팅방 링크 (https://open.kakao.com/...)"
+      aria-label="오픈채팅방 링크"
+    >
     <input
       v-if="showImage"
       v-model="form.image_url"
@@ -74,7 +91,9 @@ const props = defineProps({
 })
 const emit = defineEmits(['change'])
 
-const blank = { title: '', date: '', time: '', location: '', capacity: 15, audience: '', description: '', image_url: '' }
+const blank = {
+  title: '', date: '', time: '', location: '', capacity: 15, audience: '', description: '', image_url: '', join_guide: '', chat_url: '',
+}
 const form = reactive({ ...blank, ...props.initial })
 
 watch(() => props.initial, (value) => Object.assign(form, value), { deep: true })

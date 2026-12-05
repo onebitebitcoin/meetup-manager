@@ -44,7 +44,8 @@ const routes = [
     component: () => import('@/lite/views/LiteLayout.vue'),
     children: [
       { path: '', name: 'LiteHome', component: () => import('@/lite/views/LiteHome.vue') },
-      { path: 'm/:id', name: 'LiteRoom', component: () => import('@/lite/views/LiteRoom.vue') },
+      // 모임 채팅방은 없앴다. 예전 링크는 모임 정보 화면으로 보낸다.
+      { path: 'm/:id', redirect: (to) => `/m/${to.params.id}/info` },
       { path: 'm/:id/info', name: 'LiteMeetupDetail', component: () => import('@/lite/views/LiteMeetupDetail.vue') },
       { path: 'seminar', name: 'LiteSeminar', component: () => import('@/lite/views/LiteSeminar.vue') },
       { path: 'seminar/:id', name: 'LiteSeminarHost', component: () => import('@/lite/views/LiteSeminar.vue') },

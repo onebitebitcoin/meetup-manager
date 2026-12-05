@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { chatBackTo } from '@/lite/format'
-import LiteRoom from '@/lite/views/LiteRoom.vue'
 import LiteSeminar from '@/lite/views/LiteSeminar.vue'
 
 const push = vi.fn()
@@ -27,14 +26,14 @@ describe('채팅방 뒤로 버튼', () => {
     push.mockReset()
   })
 
-  it.each([['LiteRoom', LiteRoom], ['LiteSeminar', LiteSeminar]])('%s: from=admin이면 /admin?tab=chat으로 간다', async (_, view) => {
-    const wrapper = await mountView(view, { from: 'admin' })
+  it('from=admin이면 /admin?tab=chat으로 간다', async () => {
+    const wrapper = await mountView(LiteSeminar, { from: 'admin' })
     await wrapper.find('button[aria-label="뒤로"]').trigger('click')
     expect(push).toHaveBeenCalledWith('/admin?tab=chat')
   })
 
-  it.each([['LiteRoom', LiteRoom], ['LiteSeminar', LiteSeminar]])('%s: 쿼리가 없으면 기존처럼 홈으로 간다', async (_, view) => {
-    const wrapper = await mountView(view, {})
+  it('쿼리가 없으면 기존처럼 홈으로 간다', async () => {
+    const wrapper = await mountView(LiteSeminar, {})
     await wrapper.find('button[aria-label="뒤로"]').trigger('click')
     expect(push).toHaveBeenCalledWith('/')
   })

@@ -114,6 +114,19 @@ export const useLiteStore = defineStore('lite', () => {
   }
 
   // 새로고침 버튼: 자동 닉네임을 새로 뽑아 이름만 바꾼다(토큰·참석·대화 기록은 그대로). 겹치면 다시 뽑는다.
+  // 참석 신청 때 직접 입력한 닉네임으로 가입하거나 이름을 바꾼다. 실패하면 서버 오류(error.status 포함)를 그대로 던진다.
+  const setNickname = async (name) => {
+    if (!member.value) {
+      const data = await liteApi.createMember(name)
+      setToken(data.token)
+      member.value = data.member
+      return
+    }
+    if (member.value.name === name) return
+    const data = await liteApi.rename(name)
+    member.value = data.member
+  }
+
   const renameRandom = async () => {
     for (let attempt = 0; attempt < NICKNAME_ATTEMPTS; attempt += 1) {
       const name = randomNickname({ suffix: attempt === NICKNAME_ATTEMPTS - 1 })
@@ -131,5 +144,5 @@ export const useLiteStore = defineStore('lite', () => {
     return false
   }
 
-  return { token, member, ready, toast, hasToken, isHost, isOpen, rsvpClosed, canJoin, setToken, notify, act, init, ensureMember, claimHost, adminLogin, recover, renameRandom }
+  return { token, member, ready, toast, hasToken, isHost, isOpen, rsvpClosed, canJoin, setToken, notify, act, init, ensureMember, setNickname, claimHost, adminLogin, recover, renameRandom }
 })

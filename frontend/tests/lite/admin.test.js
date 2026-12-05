@@ -6,7 +6,6 @@ import { liteApi } from '@/lite/api'
 import LiteAdmin from '@/lite/views/LiteAdmin.vue'
 import LiteAdminMeetup from '@/lite/views/LiteAdminMeetup.vue'
 import LiteAdminSettings from '@/lite/views/LiteAdminSettings.vue'
-import LiteMeetupCard from '@/lite/components/LiteMeetupCard.vue'
 
 const push = vi.fn()
 const routeQuery = {}
@@ -29,7 +28,6 @@ const card = (over = {}) => ({
   my_status: null,
   is_today: false,
   cancelled: false,
-  room_id: 9,
   ...over,
 })
 
@@ -124,9 +122,9 @@ describe('LiteAdmin', () => {
 
 const chatRooms = () => ({
   rooms: [
-    { room_id: 1, kind: 'meetup', title: '독서 모임', meetup_id: 5, cancelled: false, unread_count: 3, last_message: { body: '안녕하세요', created_at: '2026-10-25T10:30:00Z' } },
-    { room_id: 2, kind: 'seminar', title: '1:1 · 지민', seminar_id: 7, cancelled: false, unread_count: 0, last_message: { body: '', created_at: '2026-10-25T09:00:00Z' } },
-    { room_id: 3, kind: 'meetup', title: '취소된 모임', meetup_id: 6, cancelled: true, unread_count: 0, last_message: null },
+    { room_id: 1, kind: 'seminar', title: '1:1 · 하늘', seminar_id: 5, unread_count: 3, last_message: { body: '안녕하세요', created_at: '2026-10-25T10:30:00Z' } },
+    { room_id: 2, kind: 'seminar', title: '1:1 · 지민', seminar_id: 7, unread_count: 0, last_message: { body: '', created_at: '2026-10-25T09:00:00Z' } },
+    { room_id: 3, kind: 'seminar', title: '1:1 · 바다', seminar_id: 6, unread_count: 0, last_message: null },
   ],
 })
 
@@ -155,23 +153,21 @@ describe('LiteAdmin 채팅 탭', () => {
     expect(replace).toHaveBeenCalledWith({ query: { tab: 'chat' } })
     const rows = wrapper.findAll('.l-row-btn')
     expect(rows).toHaveLength(3)
-    expect(rows[0].text()).toContain('독서 모임')
+    expect(rows[0].text()).toContain('1:1 · 하늘')
     expect(rows[0].text()).toContain('안녕하세요')
     expect(rows[0].find('.l-badge').text()).toBe('3')
-    expect(rows[1].text()).toContain('세미나')
     expect(rows[1].text()).toContain('첨부 파일')
-    expect(rows[2].text()).toContain('취소됨')
     expect(rows[2].text()).toContain('메시지가 없어요')
   })
 
-  it('모임 방은 /m/:id, 세미나 방은 /seminar/:id로 이동한다', async () => {
+  it('세미나 방은 /seminar/:id로 이동한다', async () => {
     const wrapper = await openChat()
     const rows = wrapper.findAll('.l-row-btn')
 
     await rows[0].trigger('click')
     await rows[1].trigger('click')
 
-    expect(push).toHaveBeenNthCalledWith(1, '/m/5?from=admin')
+    expect(push).toHaveBeenNthCalledWith(1, '/seminar/5?from=admin')
     expect(push).toHaveBeenNthCalledWith(2, '/seminar/7?from=admin')
   })
 
@@ -217,7 +213,7 @@ describe('LiteAdminSettings', () => {
   })
 
   const settings = () => ({
-    vote_threshold: 5, seminar_guide_1: 'a', seminar_guide_2: 'b', seminar_guide_3: 'c', seminar_guide_4: 'd', join_guide: 'e',
+    vote_threshold: 5, seminar_guide_1: 'a', seminar_guide_2: 'b', seminar_guide_3: 'c', seminar_guide_4: 'd',
   })
 
   it('비운영자는 /admin으로 보낸다', async () => {
@@ -235,14 +231,14 @@ describe('LiteAdminSettings', () => {
     const wrapper = mount(LiteAdminSettings)
     await flushPromises()
 
-    expect(wrapper.findAll('textarea')).toHaveLength(5)
+    expect(wrapper.findAll('textarea')).toHaveLength(4)
     expect(wrapper.find('input[type="number"]').element.value).toBe('5')
-    await wrapper.findAll('textarea')[4].setValue('환영해요')
+    await wrapper.findAll('textarea')[3].setValue('환영해요')
     await wrapper.findAll('form')[0].trigger('submit')
     await flushPromises()
 
     const patch = fetch.mock.calls.find(([, init]) => init.method === 'PATCH')
-    expect(JSON.parse(patch[1].body)).toMatchObject({ vote_threshold: 5, join_guide: '환영해요' })
+    expect(JSON.parse(patch[1].body)).toMatchObject({ vote_threshold: 5, seminar_guide_4: '환영해요' })
     expect(useLiteStore().toast.message).toBe('저장했어요')
   })
 
@@ -367,6 +363,21 @@ describe('LiteAdminMeetup 폼 유지와 부분 저장', () => {
     expect(body).toEqual({ title: '새 제목' })
   })
 
+  it('참석 안내와 오픈채팅 링크를 채워 두고, 바꾼 값만 PATCH로 보낸다', async () => {
+    asMember(true)
+    routeFetch({ 'admin/meetups/5/': { ...detail(), join_guide: '10분 전까지 와 주세요', chat_url: '' } })
+    const wrapper = mount(LiteAdminMeetup)
+    await flushPromises()
+    fetch.mockClear()
+
+    expect(wrapper.find('textarea[aria-label="참석 안내"]').element.value).toBe('10분 전까지 와 주세요')
+    await wrapper.find('input[aria-label="오픈채팅방 링크"]').setValue(' https://open.kakao.com/o/abc ')
+    await button(wrapper, '저장').trigger('click')
+    await flushPromises()
+
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ chat_url: 'https://open.kakao.com/o/abc' })
+  })
+
   it('날짜를 바꾸면 starts_at을 보낸다', async () => {
     asMember(true)
     routeFetch({ 'admin/meetups/5/': detail() })
@@ -429,23 +440,3 @@ describe('관리 api 함수', () => {
   })
 })
 
-describe('LiteMeetupCard 취소 표시', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia())
-    asMember(false)
-  })
-
-  it('취소된 모임은 칩을 보이고 참석 신청 줄을 숨긴다', () => {
-    const wrapper = mount(LiteMeetupCard, { props: { meetup: card({ cancelled: true }) } })
-
-    expect(wrapper.text()).toContain('취소됨')
-    expect(wrapper.findComponent({ name: 'LiteJoinRow' }).exists()).toBe(false)
-  })
-
-  it('취소되지 않았으면 참석 신청 줄이 보인다', () => {
-    const wrapper = mount(LiteMeetupCard, { props: { meetup: card() } })
-
-    expect(wrapper.text()).not.toContain('취소됨')
-    expect(wrapper.findComponent({ name: 'LiteJoinRow' }).exists()).toBe(true)
-  })
-})

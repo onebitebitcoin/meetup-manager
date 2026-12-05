@@ -97,7 +97,6 @@ const FIELDS = [
   { key: 'seminar_guide_2', label: '세미나 안내 2' },
   { key: 'seminar_guide_3', label: '세미나 안내 3' },
   { key: 'seminar_guide_4', label: '세미나 접수 후 안내' },
-  { key: 'join_guide', label: '참석 안내' },
 ]
 
 const router = useRouter()

@@ -26,19 +26,7 @@
           >
         </button>
         <div class="l-next-actions">
-          <LiteRsvpSwitch
-            v-if="!store.isHost && store.isOpen"
-            :meetup="meetup"
-            @changed="emit('changed')"
-          />
-          <button
-            v-if="meetup.my_status === 'going' && !meetup.cancelled"
-            type="button"
-            class="l-go-chat"
-            @click="router.push(`/m/${meetup.id}`)"
-          >
-            <MessageCircle :size="16" />채팅방 접속하기
-          </button>
+          <LiteAttendAction :meetup="meetup" />
           <button
             type="button"
             class="l-more"
@@ -54,18 +42,14 @@
 
 <script setup>
 import { useRouter } from 'vue-router'
-import { ChevronRight, MessageCircle } from 'lucide-vue-next'
+import { ChevronRight } from 'lucide-vue-next'
 import { dateParts, koreanTime } from '../format'
-import { useLiteStore } from '../store'
-import LiteRsvpSwitch from './LiteRsvpSwitch.vue'
+import LiteAttendAction from './LiteAttendAction.vue'
 
 // meetups: 같은 날(서울 기준)에 열리는 모임들, 시작 시각 순
 defineProps({ meetups: { type: Array, required: true } })
-// 참석/불참을 바꾸면 홈이 목록을 다시 불러오도록 알린다
-const emit = defineEmits(['changed'])
 
 const router = useRouter()
-const store = useLiteStore()
 
 // 원형 배지 첫 줄: "11/8 (일)"
 const shortDate = (iso) => {

@@ -79,9 +79,9 @@
 
     <button
       class="l-btn s"
-      @click="router.push(`/m/${data.meetup.id}`)"
+      @click="router.push(`/m/${data.meetup.id}/info`)"
     >
-      <MessageCircle :size="18" />채팅방 열기
+      <Eye :size="18" />회원 화면으로 보기
     </button>
 
     <div class="l-section">
@@ -125,7 +125,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { MessageCircle, Trash2 } from 'lucide-vue-next'
+import { Eye, Trash2 } from 'lucide-vue-next'
 import { liteApi } from '../api'
 import { STATUS_LABEL, toSeoulIso, toSeoulParts } from '../format'
 import { useLiteStore } from '../store'
@@ -162,6 +162,8 @@ const applyForm = (next) => {
     audience: next.audience || '',
     description: next.description || '',
     image_url: next.image_url || '',
+    join_guide: next.join_guide || '',
+    chat_url: next.chat_url || '',
   }
 }
 
@@ -203,6 +205,8 @@ const save = () => {
     audience: v.audience.trim(),
     description: v.description.trim(),
     image_url: v.image_url.trim(),
+    join_guide: v.join_guide.trim(),
+    chat_url: v.chat_url.trim(),
   }
   const body = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== base[key]))
   if (v.date !== base.date || v.time !== base.time) body.starts_at = toSeoulIso(v.date, v.time)

@@ -97,7 +97,6 @@ button.l-chip { min-height: 32px; padding-inline: 12px; border: 0; }
 .l-fab-room span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--lite-muted); font-size: 14px; font-weight: 400; }
 .l-fab-empty { margin: 0; padding: 16px 14px; color: var(--lite-muted); font-size: 15px; }
 .l-go-chat { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--lite-ink); color: #FFFFFF; font-size: 15px; font-weight: 700; }
-.l-switch.maybe .l-switch-label { color: var(--lite-muted); }
 .l-fab-menu { display: flex; flex-direction: column; width: min(280px, calc(100vw - 32px)); background: var(--lite-surface); border: 1px solid var(--lite-line); border-radius: 14px; overflow-x: hidden; overflow-y: auto; max-height: min(60vh, 420px); }
 .l-fab-menu button { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; border: 0; background: none; text-align: left; font-size: 16px; font-weight: 600; }
 .l-fab-menu button + button { border-top: 1px solid var(--lite-line); }
@@ -231,23 +230,12 @@ textarea.l-field { min-height: 88px; resize: vertical; }
 /* 자세히: 모임 화면(안내·채팅)으로 넘어가는 버튼 */
 .l-more { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px 0 16px; border: 1px solid var(--lite-line-strong); border-radius: 999px; background: var(--lite-surface); color: var(--lite-ink); font-size: 15px; font-weight: 600; }
 /* 참석 스위치: 켜면 참석(초록), 끄면 불참(빨강 글자). 상태 글자를 옆에 함께 쓴다. */
-.l-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; }
-.l-switch:disabled { opacity: .6; }
-.l-switch-track { position: relative; width: 52px; height: 30px; flex: none; border-radius: 999px; background: var(--lite-line-strong); transition: background .15s; }
-.l-switch-thumb { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s; }
-.l-switch[aria-checked="true"] .l-switch-track { background: var(--lite-going-strong); }
-.l-switch[aria-checked="true"] .l-switch-thumb { transform: translateX(22px); }
-.l-switch-label { font-size: 16px; font-weight: 700; color: var(--lite-muted); }
-.l-switch.going .l-switch-label { color: var(--lite-going); }
-.l-switch.no .l-switch-label { color: var(--lite-no); }
-@media (prefers-reduced-motion: reduce) { .l-switch-track, .l-switch-thumb { transition: none; } }
 .l-next-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
 /* 원형 배지: 날짜 "11/8 (일)"과 시각 "오후 2시"를 두 줄로 */
 .l-next-badge { width: 76px; height: 76px; flex: none; border-radius: 50%; background: var(--lite-yellow); color: var(--lite-btn-ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; line-height: 1.25; }
 .l-next-badge b { font-size: 14px; font-weight: 800; }
 .l-next-badge span { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .l-next-title { flex: 1; min-width: 0; font-size: 20px; font-weight: 800; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
-.l-join-compact { flex: none; }
 .l-pill-btn { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--lite-btn); color: var(--lite-btn-ink); font-size: 14px; font-weight: 700; }
 .l-pill-btn:disabled { opacity: .6; }
 /* 참석하기 버튼은 참석 스위치·알림과 같은 초록 계열(흰 글자 대비 5.0:1) */
@@ -337,7 +325,6 @@ textarea.l-field { min-height: 88px; resize: vertical; }
 .l-info-sub { display: block; font-size: 14px; font-weight: 500; color: var(--lite-muted); }
 .l-info-long { flex-direction: column; gap: 6px; }
 .l-info-long dd { font-weight: 400; white-space: pre-line; }
-/* 채팅방 상단에서 펼친 안내는 상자 안에 다시 상자를 두지 않도록 바깥 테두리를 뺀다 */
 
 /* 홈 제목은 화면의 이름표 역할이라 다른 화면 제목보다 크게 쓴다 */
 .lite-shell:has(.l-home) .l-top h2 { font-size: 24px; letter-spacing: -0.02em; }
@@ -351,17 +338,15 @@ textarea.l-field { min-height: 88px; resize: vertical; }
 .l-navbar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 70; background: var(--lite-yellow); transform-origin: left; opacity: 0; animation: l-navbar 1.2s ease-out .15s forwards; }
 @keyframes l-navbar { from { opacity: 1; transform: scaleX(.05); } to { opacity: 1; transform: scaleX(.85); } }
 /* 참석 스위치 저장 중: 흐리게 만들지 않고 손잡이 안에 회전 표시를 띄운다 */
-.l-switch.saving:disabled { opacity: 1; }
-.l-switch.saving .l-switch-thumb::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 2px solid var(--lite-line-strong); border-top-color: var(--lite-ink); animation: l-spin .7s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .l-spin, .l-switch.saving .l-switch-thumb::after { animation-duration: 1.6s; }
+  .l-spin { animation-duration: 1.6s; }
   .l-navbar { animation: none; opacity: 1; transform: scaleX(.6); }
   .l-toast-enter-active, .l-toast-leave-active { transition: none; }
 }
 
-/* 참석한 모임은 스위치·채팅방 접속하기·자세히가 한 줄에 다 들어가지 않으므로 좁은 화면에서 줄바꿈한다 */
+/* 좁은 화면에서 참석 표시와 자세히가 한 줄에 다 들어가지 않으면 줄바꿈한다 */
 .l-mrow-actions, .l-next-actions { flex-wrap: wrap; row-gap: 8px; }
-.l-go-chat, .l-more, .l-switch-label { white-space: nowrap; }
+.l-go-chat, .l-more { white-space: nowrap; }
 
 /* 항시 공지: 홈과 모임 상세 맨 위에 머스타드 바탕으로 띄운다 */
 .l-notice { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--lite-yellow-soft); color: var(--lite-ink); font-size: 15px; line-height: 1.5; }
@@ -370,3 +355,16 @@ textarea.l-field { min-height: 88px; resize: vertical; }
 .l-notice-icon { flex: none; margin-top: 2px; }
 .l-intro + .l-notice, .l-top + .l-notice { margin: 8px 8px 0; }
 @media (min-width: 400px) { .l-top + .l-notice { margin-inline: 12px; } }
+
+/* 참석 신청: 닉네임 입력 → 참석 안내·오픈채팅 링크 */
+.l-join-form { display: flex; flex-direction: column; gap: 8px; }
+.l-join-label { font-size: 15px; font-weight: 700; }
+.l-join-form .l-field { font-size: 17px; min-height: 52px; }
+.l-join-error { margin: 0; font-size: 15px; font-weight: 600; color: var(--lite-no); }
+.l-attend { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 12px; background: var(--lite-going-soft); }
+.l-attend-head { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 800; color: var(--lite-going); }
+.l-attend-guide { margin: 0; font-size: 16px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.l-attend .l-btn { text-decoration: none; }
+.l-attend-cancel { align-self: flex-start; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--lite-muted); font-size: 14px; text-decoration: underline; }
+.l-attend-chip { min-height: 32px; font-size: 14px; }
+.l-go-chat:disabled { opacity: .5; }

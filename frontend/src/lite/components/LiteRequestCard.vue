@@ -73,7 +73,7 @@ const store = useLiteStore()
 const busy = ref(false)
 const ready = computed(() => props.request.vote_count >= props.request.threshold)
 
-const openMeetup = () => router.push(`/m/${props.request.meetup_id}`)
+const openMeetup = () => router.push(`/m/${props.request.meetup_id}/info`)
 
 const vote = async () => {
   if (busy.value) return

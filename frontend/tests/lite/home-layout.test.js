@@ -33,7 +33,7 @@ describe('LiteHome 레이아웃', () => {
 
   const card = (over = {}) => ({
     id: 5, title: '거래소 탈출', starts_at: '2099-10-25T04:00:00Z', location: '석우동카페', capacity: 10,
-    going_count: 6, maybe_count: 0, my_status: null, from_request: false, is_today: false, room_id: 9,
+    going_count: 6, maybe_count: 0, my_status: null, from_request: false, is_today: false,
     thumb_url: '/media/lite/thumbs/a.webp', ...over,
   })
 

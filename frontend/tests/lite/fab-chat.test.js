@@ -3,19 +3,11 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { useLiteStore } from '@/lite/store'
 import LiteFab from '@/lite/components/LiteFab.vue'
-import LiteRsvpSwitch from '@/lite/components/LiteRsvpSwitch.vue'
-import LiteMeetupRow from '@/lite/components/LiteMeetupRow.vue'
-import LiteNextCard from '@/lite/components/LiteNextCard.vue'
 
 const push = vi.fn()
 vi.mock('vue-router', () => ({ useRouter: () => ({ push, replace: vi.fn() }), useRoute: () => ({ params: {}, query: {} }) }))
 
 const json = (body, status = 200) => ({ ok: status < 400, status, json: () => Promise.resolve(body) })
-const card = (over = {}) => ({
-  id: 5, title: '거래소 탈출', starts_at: '2099-10-25T04:00:00Z', location: '석우동카페', capacity: 10,
-  going_count: 1, maybe_count: 0, my_status: null, from_request: false, is_today: false, cancelled: false, room_id: 9,
-  thumb_url: null, ...over,
-})
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -98,51 +90,3 @@ describe('플로팅 버튼', () => {
   })
 })
 
-describe('참석 스위치', () => {
-  it('미정은 불참이 아니라 미정으로 보인다', () => {
-    useLiteStore().member = { id: 1, name: '지민', is_host: false }
-    const wrapper = mount(LiteRsvpSwitch, { props: { meetup: card({ my_status: 'maybe' }) } })
-    expect(wrapper.text()).toBe('미정')
-    expect(wrapper.attributes('aria-checked')).toBe('false')
-  })
-
-  it('참석으로 바꾼 직후 연달아 눌러도 불참이 저장되지 않는다', async () => {
-    useLiteStore().member = { id: 1, name: '지민', is_host: false }
-    fetch.mockResolvedValue(json({ meetup: card({ my_status: 'going' }) }))
-    const wrapper = mount(LiteRsvpSwitch, { props: { meetup: card() } })
-    await wrapper.trigger('click')
-    await flushPromises()
-    await wrapper.trigger('click')
-    await flushPromises()
-    const bodies = fetch.mock.calls.map((c) => JSON.parse(c[1].body).status)
-    expect(bodies).toEqual(['going'])
-  })
-})
-
-describe('채팅방 접속하기 버튼', () => {
-  const rowText = (w) => w.findAll('button').map((b) => b.text())
-
-  it('참석한 모임 줄에는 자세히 옆에 채팅방 접속하기가 있고 공동 채팅방으로 간다', async () => {
-    useLiteStore().member = { id: 1, name: '지민', is_host: false }
-    const wrapper = mount(LiteMeetupRow, { props: { meetup: card({ my_status: 'going' }) } })
-    const button = wrapper.findAll('button').find((b) => b.text().includes('채팅방 접속하기'))
-    expect(button).toBeTruthy()
-    await button.trigger('click')
-    expect(push).toHaveBeenCalledWith('/m/5')
-  })
-
-  it.each([null, 'no', 'maybe'])('내 상태가 %s이면 채팅방 접속하기를 보이지 않는다', (status) => {
-    useLiteStore().member = { id: 1, name: '지민', is_host: false }
-    const wrapper = mount(LiteMeetupRow, { props: { meetup: card({ my_status: status }) } })
-    expect(rowText(wrapper).join()).not.toContain('채팅방 접속하기')
-  })
-
-  it('다음 모임 카드도 참석한 모임에만 보인다', async () => {
-    useLiteStore().member = { id: 1, name: '지민', is_host: false }
-    const wrapper = mount(LiteNextCard, { props: { meetups: [card({ my_status: 'going' }), card({ id: 6, my_status: null })] } })
-    const buttons = wrapper.findAll('button').filter((b) => b.text().includes('채팅방 접속하기'))
-    expect(buttons).toHaveLength(1)
-    await buttons[0].trigger('click')
-    expect(push).toHaveBeenCalledWith('/m/5')
-  })
-})

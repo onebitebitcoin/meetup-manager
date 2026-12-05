@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { useLiteStore } from '@/lite/store'
-import LiteRsvpSwitch from '@/lite/components/LiteRsvpSwitch.vue'
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useRoute: () => ({ params: { id: '1' }, query: {} }) }))
 
@@ -14,69 +12,6 @@ const deferredFetch = () => {
   global.fetch = vi.fn(() => new Promise((r) => { resolve = r }))
   return (body, status) => resolve(jsonResponse(body, status))
 }
-
-const meetup = (over = {}) => ({ id: 1, title: '거래소 탈출', my_status: null, ...over })
-
-describe('참석 스위치 즉시 전환', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia())
-    useLiteStore().member = { id: 1, name: '지민', is_host: false }
-  })
-
-  it('누르는 즉시 참석으로 옮기고, 저장하는 동안 저장 중 표시를 띄운다', async () => {
-    const respond = deferredFetch()
-    const wrapper = mount(LiteRsvpSwitch, { props: { meetup: meetup() } })
-
-    await wrapper.trigger('click')
-
-    const sw = wrapper.find('.l-switch')
-    expect(sw.attributes('aria-checked')).toBe('true')
-    expect(sw.classes()).toContain('saving')
-    expect(sw.attributes('aria-busy')).toBe('true')
-
-    respond({ meetup: meetup({ my_status: 'going' }) })
-    await flushPromises()
-
-    expect(wrapper.find('.l-switch').classes()).not.toContain('saving')
-    expect(wrapper.emitted('changed')).toHaveLength(1)
-    expect(useLiteStore().toast).toMatchObject({ message: '참석으로 바꿨어요', kind: 'going' })
-  })
-
-  it('저장에 실패하면 원래 불참으로 되돌리고 오류 알림을 띄운다', async () => {
-    const respond = deferredFetch()
-    const wrapper = mount(LiteRsvpSwitch, { props: { meetup: meetup() } })
-
-    await wrapper.trigger('click')
-    respond({ error: '정원이 찼어요' }, 409)
-    await flushPromises()
-
-    expect(wrapper.find('.l-switch').attributes('aria-checked')).toBe('false')
-    expect(wrapper.emitted('changed')).toBeUndefined()
-    expect(useLiteStore().toast).toMatchObject({ message: '정원이 찼어요', kind: 'error' })
-  })
-
-  it('홈이 새 목록을 주면 임시 값 대신 서버 상태를 따른다', async () => {
-    const respond = deferredFetch()
-    const wrapper = mount(LiteRsvpSwitch, { props: { meetup: meetup() } })
-    await wrapper.trigger('click')
-    respond({ meetup: meetup({ my_status: 'going' }) })
-    await flushPromises()
-    await wrapper.setProps({ meetup: meetup({ my_status: 'going' }) })
-    expect(wrapper.find('.l-switch').attributes('aria-checked')).toBe('true')
-
-    await wrapper.setProps({ meetup: meetup({ my_status: 'no' }) })
-
-    expect(wrapper.find('.l-switch').attributes('aria-checked')).toBe('false')
-  })
-
-  it('누르지 않은 스위치는 서버 상태가 바뀌면 따라 바뀐다', async () => {
-    const wrapper = mount(LiteRsvpSwitch, { props: { meetup: meetup({ my_status: 'going' }) } })
-
-    await wrapper.setProps({ meetup: meetup({ my_status: 'no' }) })
-
-    expect(wrapper.find('.l-switch').attributes('aria-checked')).toBe('false')
-  })
-})
 
 describe('데이터를 받는 동안 로딩 표시', () => {
   beforeEach(() => {

@@ -11,7 +11,7 @@ const jsonResponse = (body, status = 200) => ({ ok: status < 400, status, json: 
 
 const card = (over = {}) => ({
   id: 1, title: '거래소 탈출', starts_at: '2099-11-08T04:00:00Z', location: '석우동카페', capacity: 10,
-  going_count: 0, maybe_count: 0, my_status: null, from_request: false, is_today: false, room_id: 1,
+  going_count: 0, maybe_count: 0, my_status: null, from_request: false, is_today: false,
   thumb_url: null, cancelled: false, ...over,
 })
 
@@ -76,16 +76,15 @@ describe('LiteHome 다음 모임 카드', () => {
     // 정원과 장소는 홈 카드에 두지 않고 자세히(모임 화면)에서 보여 준다
     expect(hero.text()).not.toContain('정원')
     expect(hero.text()).not.toContain('석우동카페')
-    // 응답하지 않은 모임은 꺼진 불참 스위치, 참석한 모임은 켜진 참석 스위치로 보인다
-    expect(hero.findAll('.l-pill-btn').length).toBe(0)
-    const switches = hero.findAll('[role="switch"]')
-    expect(switches.map((sw) => [sw.attributes('aria-checked'), sw.text()])).toEqual([['false', '불참'], ['true', '참석']])
-    // 다가오는 모임 목록에도 스위치가 있다
-    expect(wrapper.find('.l-mrow [role="switch"]').attributes('aria-checked')).toBe('false')
+    // 응답하지 않은 모임은 참석하기, 참석한 모임은 참석 중으로 보인다
+    const actions = hero.findAll('.l-next-actions').map((a) => a.find('.l-go-chat, .l-attend-chip').text())
+    expect(actions).toEqual(['참석하기', '참석 중'])
+    // 다가오는 모임 목록에도 참석하기가 있다
+    expect(wrapper.find('.l-mrow .l-go-chat').text()).toBe('참석하기')
     expect(hero.findAll('.l-more').map((b) => b.text())).toEqual(['자세히', '자세히'])
     expect(wrapper.findAll('.l-mrow-title').map((t) => t.text())).toEqual(['온라인 AI 밋업'])
 
-    // 다가오는 모임도 스위치 옆에 자세히가 있고, 줄과 자세히 모두 모임 정보 화면으로 간다
+    // 다가오는 모임도 참석하기 옆에 자세히가 있고, 줄과 자세히 모두 모임 정보 화면으로 간다
     const row = wrapper.find('.l-mrow')
     expect(row.find('.l-mrow-actions .l-more').text()).toBe('자세히')
     await row.find('.l-mrow-actions .l-more').trigger('click')
@@ -94,7 +93,7 @@ describe('LiteHome 다음 모임 카드', () => {
     expect(push).toHaveBeenLastCalledWith('/m/3/info')
   })
 
-  it('운영자에게는 참석 스위치를 보이지 않는다', async () => {
+  it('운영자에게는 참석하기를 보이지 않는다', async () => {
     useLiteStore().member = { id: 9, name: '운영', is_host: true }
     fetch.mockResolvedValue(jsonResponse({ meetups: [card()], my_seminar: null, seminars: [], ready_request_count: 0, is_open: true }))
     const { default: LiteHome } = await import('@/lite/views/LiteHome.vue')
@@ -103,7 +102,7 @@ describe('LiteHome 다음 모임 카드', () => {
     await flushPromises()
 
     expect(wrapper.find('.l-next').exists()).toBe(true)
-    expect(wrapper.find('[role="switch"]').exists()).toBe(false)
+    expect(wrapper.find('.l-go-chat').exists()).toBe(false)
   })
 })
 
@@ -128,7 +127,7 @@ describe('LiteNextCard 사진', () => {
   })
 })
 
-describe('LiteNextCard 참석 스위치와 자세히', () => {
+describe('LiteNextCard 참석하기와 자세히', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     useLiteStore().isOpen = true
@@ -136,37 +135,17 @@ describe('LiteNextCard 참석 스위치와 자세히', () => {
     push.mockReset()
   })
 
-  it('스위치를 끄면 불참으로 바꾸고 홈에 다시 불러오라고 알린다', async () => {
+  it('참석하기는 닉네임 입력을 연 모임 화면으로, 자세히는 모임 화면으로 간다', async () => {
     useLiteStore().member = { id: 1, name: '지민', is_host: false }
-    fetch.mockResolvedValue(jsonResponse({ meetup: card({ my_status: 'no' }) }))
-    const { default: LiteNextCard } = await import('@/lite/components/LiteNextCard.vue')
-
-    const wrapper = mount(LiteNextCard, { props: { meetups: [card({ id: 7, my_status: 'going' })] } })
-    await wrapper.find('[role="switch"]').trigger('click')
-    await flushPromises()
-
-    const [url, init] = fetch.mock.calls[0]
-    expect(url).toContain('meetups/7/rsvp/')
-    expect(JSON.parse(init.body)).toEqual({ status: 'no' })
-    expect(wrapper.emitted('changed')).toHaveLength(1)
-    expect(useLiteStore().toast).toMatchObject({ message: '불참으로 바꿨어요', kind: 'no' })
-  })
-
-  it('불참 상태에서 켜면 참석으로 바꾸고, 자세히를 누르면 모임 화면으로 간다', async () => {
-    useLiteStore().member = { id: 1, name: '지민', is_host: false }
-    fetch.mockResolvedValue(jsonResponse({ meetup: card({ my_status: 'going' }) }))
     const { default: LiteNextCard } = await import('@/lite/components/LiteNextCard.vue')
 
     const wrapper = mount(LiteNextCard, { props: { meetups: [card({ id: 7, my_status: 'no' })] } })
-    const sw = wrapper.find('[role="switch"]')
-    expect(sw.attributes('aria-checked')).toBe('false')
-    expect(sw.text()).toBe('불참')
-    await sw.trigger('click')
-    await flushPromises()
-    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ status: 'going' })
+    await wrapper.find('.l-go-chat').trigger('click')
+    expect(push).toHaveBeenLastCalledWith({ path: '/m/7/info', query: { join: '1' } })
 
     await wrapper.find('.l-more').trigger('click')
-    expect(push).toHaveBeenCalledWith('/m/7/info')
+    expect(push).toHaveBeenLastCalledWith('/m/7/info')
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('모임마다 원형 배지에 "11/8 (일)"과 "오후 1시"를 두고 옆에 제목을 쓴다', async () => {

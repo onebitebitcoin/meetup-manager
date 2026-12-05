@@ -65,7 +65,6 @@
       <LiteNextCard
         v-if="split.next.length"
         :meetups="split.next"
-        @changed="load"
       />
       <template v-if="split.rest.length">
         <h3 class="l-section">
@@ -76,7 +75,6 @@
             v-for="meetup in split.rest"
             :key="meetup.id"
             :meetup="meetup"
-            @changed="load"
           />
         </div>
       </template>
