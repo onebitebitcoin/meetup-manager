@@ -6,11 +6,16 @@ from django.http import FileResponse, Http404
 from django.urls import include, path, re_path
 from django.views.static import serve
 
+from .cache_headers import NO_CACHE
+
 
 def serve_spa(request, path=''):
     spa_index = Path(settings.BASE_DIR) / 'frontend_dist' / 'index.html'
     if spa_index.exists():
-        return FileResponse(open(spa_index, 'rb'), content_type='text/html')
+        response = FileResponse(open(spa_index, 'rb'), content_type='text/html')
+        # 화면 HTML은 캐시하지 않아 새 배포(공지 포함)가 바로 보이게 한다
+        response['Cache-Control'] = NO_CACHE
+        return response
     raise Http404("Frontend not built")
 
 

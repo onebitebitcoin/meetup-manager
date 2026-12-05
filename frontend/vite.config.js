@@ -10,7 +10,17 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg}'],
+        globPatterns: ['**/*.{js,css,ico,png,svg,jpg,jpeg}'],
+        // 화면 HTML은 미리 저장하지 않고 매번 서버에서 받는다(네트워크가 끊겼을 때만 마지막 화면을 쓴다).
+        // 그래야 새 배포와 공지가 캐시와 상관없이 바로 보인다.
+        navigateFallback: null,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: { cacheName: 'pages' },
+          },
+        ],
       },
       includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       manifest: {

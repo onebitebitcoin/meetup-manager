@@ -15,6 +15,8 @@ from pathlib import Path
 
 import dj_database_url
 
+from .cache_headers import add_no_cache_headers
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -140,6 +142,8 @@ STATICFILES_DIRS = []
 
 # WhiteNoise root: serve frontend root-level files (sw.js, manifest, icons) at /
 WHITENOISE_ROOT = str(BASE_DIR / 'frontend_dist') if (BASE_DIR / 'frontend_dist').exists() else None
+# index.html·sw.js 같은 진입 파일은 캐시하지 않아 새 배포가 바로 보이게 한다
+WHITENOISE_ADD_HEADERS_FUNCTION = add_no_cache_headers
 
 # Media files
 MEDIA_URL = '/media/'
