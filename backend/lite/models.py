@@ -62,6 +62,9 @@ class Meetup(models.Model):
     )
     legacy_meetup_id = models.IntegerField(unique=True, null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    # 참석 신청한 사람에게만 보여 주는 안내 문구와 오픈채팅방 링크(사이트 안 모임 채팅방 대신 쓴다)
+    join_guide = models.TextField(blank=True, default='')
+    chat_url = models.CharField(max_length=300, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -101,12 +104,12 @@ class SeminarRequest(models.Model):
 
 
 class ChatRoom(models.Model):
+    """1:1 세미나 채팅방. 모임 채팅방은 없앴다(모임 안내는 Meetup.join_guide·chat_url로 한다)."""
+
     class Kind(models.TextChoices):
-        MEETUP = 'meetup', '모임'
         SEMINAR = 'seminar', '세미나'
 
-    kind = models.CharField(max_length=10, choices=Kind.choices)
-    meetup = models.OneToOneField(Meetup, on_delete=models.CASCADE, null=True, blank=True, related_name='room')
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.SEMINAR)
     seminar = models.OneToOneField(
         SeminarRequest, on_delete=models.CASCADE, null=True, blank=True, related_name='room'
     )
@@ -176,7 +179,6 @@ class LiteConfig(models.Model):
     seminar_guide_2 = models.TextField(default=SEMINAR_GUIDE_2)
     seminar_guide_3 = models.TextField(default=SEMINAR_GUIDE_3)
     seminar_guide_4 = models.TextField(default='접수됐어요. 여기서 일정을 안내해 드릴게요.')
-    join_guide = models.TextField(default='신청 완료! 공지는 여기서 안내해요.')
     admin_password_hash = models.CharField(max_length=128, default=DEFAULT_ADMIN_PASSWORD_HASH)
 
     def save(self, *args, **kwargs):

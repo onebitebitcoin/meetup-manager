@@ -16,7 +16,16 @@ def migrate_to(target):
     return executor.loader.project_state(target).apps
 
 
+@pytest.fixture
+def back_to_latest():
+    """과거 마이그레이션으로 되돌린 DB를 테스트가 끝나면 최신 상태로 돌려 다른 테스트에 영향을 주지 않는다."""
+    yield
+    executor = MigrationExecutor(connection)
+    migrate_to(executor.loader.graph.leaf_nodes())
+
+
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.usefixtures('back_to_latest')
 def test_removed_rsvps_are_deleted_and_others_kept():
     apps = migrate_to(BEFORE)
     Member = apps.get_model('lite', 'Member')

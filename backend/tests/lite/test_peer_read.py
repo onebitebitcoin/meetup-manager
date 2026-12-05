@@ -40,12 +40,6 @@ def test_회원은_운영자_여러_명_중_가장_앞선_위치를_본다(api_c
     assert messages(api_client, auth(member), room)['peer_read_id'] == last.id
 
 
-def test_모임방에는_읽음_위치가_없다(api_client, member, host, auth, make_meetup):
-    meetup = make_meetup()
-    api_client.put(f'/api/lite/meetups/{meetup.id}/rsvp/', {'status': 'going'}, format='json', **auth(member))
-    assert messages(api_client, auth(member), meetup.room)['peer_read_id'] is None
-
-
 def test_운영자는_방을_안_읽음으로_되돌린다(api_client, member, host, auth):
     room = SeminarRequest.objects.create(member=member).room
     say(room, member, '첫 질문')

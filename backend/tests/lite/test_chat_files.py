@@ -7,7 +7,7 @@ from PIL import Image
 
 from lite.models import ChatMessage
 
-from .test_chat_seminar_requests import join, msgs, send
+from .test_chat_seminar_requests import msgs, received_room, send
 
 MAX_SIZE = 10 * 1024 * 1024
 
@@ -34,10 +34,8 @@ def upload(client, headers, room_id, file=None, body=None):
 
 
 @pytest.fixture
-def room(api_client, member, auth, make_meetup):
-    meetup = make_meetup()
-    join(api_client, auth(member), meetup)
-    return meetup.room
+def room(member):
+    return received_room(member)
 
 
 def test_image_upload(api_client, member, auth, room, tmp_media):

@@ -106,21 +106,21 @@ def test_설정_조회는_해시를_포함하지_않는다(api_client, host, aut
     r = api_client.get(SETTINGS, **auth(host))
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {'vote_threshold', 'seminar_guide_1', 'seminar_guide_2', 'seminar_guide_3', 'seminar_guide_4', 'join_guide'}
+    assert set(body) == {'vote_threshold', 'seminar_guide_1', 'seminar_guide_2', 'seminar_guide_3', 'seminar_guide_4'}
     assert 'pbkdf2' not in r.content.decode()
     assert body['vote_threshold'] == 5
 
 
 def test_설정_수정은_보낸_필드만_바꾸고_같은_형식으로_응답한다(api_client, host, auth):
     before = api_client.get(SETTINGS, **auth(host)).json()
-    r = api_client.patch(SETTINGS, {'vote_threshold': 3, 'join_guide': '환영해요'}, format='json', **auth(host))
+    r = api_client.patch(SETTINGS, {'vote_threshold': 3, 'seminar_guide_4': '환영해요'}, format='json', **auth(host))
     assert r.status_code == 200
     body = r.json()
-    assert body['vote_threshold'] == 3 and body['join_guide'] == '환영해요'
+    assert body['vote_threshold'] == 3 and body['seminar_guide_4'] == '환영해요'
     assert body['seminar_guide_1'] == before['seminar_guide_1']
     assert 'pbkdf2' not in r.content.decode()
     config = LiteConfig.get()
-    assert config.vote_threshold == 3 and config.join_guide == '환영해요'
+    assert config.vote_threshold == 3 and config.seminar_guide_4 == '환영해요'
 
 
 def test_설정은_운영자만_쓸_수_있다(api_client, member, auth):
@@ -136,7 +136,7 @@ def test_설정은_토큰이_없으면_401(api_client):
 
 @pytest.mark.parametrize('payload', [
     {'vote_threshold': 0}, {'vote_threshold': -1}, {'vote_threshold': '3'}, {'vote_threshold': True},
-    {'vote_threshold': 1.5}, {'join_guide': '   '}, {'join_guide': ''}, {'seminar_guide_2': 5},
+    {'vote_threshold': 1.5}, {'seminar_guide_4': '   '}, {'seminar_guide_4': ''}, {'seminar_guide_2': 5},
     {'seminar_guide_3': 'a' * 1001},
 ])
 def test_잘못된_값은_400이고_아무것도_바꾸지_않는다(api_client, host, auth, payload):

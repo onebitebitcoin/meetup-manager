@@ -27,7 +27,7 @@ def test_방을_열어_읽으면_줄어든다(api_client, member, host, auth):
          'last_message': '안녕', 'unread_count': 0}]}
 
 
-def test_운영자는_글이_있는_세미나_방만_합계와_함께_받는다(api_client, host, make_member, make_meetup, auth):
+def test_운영자는_글이_있는_세미나_방만_합계와_함께_받는다(api_client, host, make_member, auth):
     a, b, empty = (make_member(n) for n in ('가', '나', '빈'))
     ra = SeminarRequest.objects.create(member=a).room
     rb = SeminarRequest.objects.create(member=b).room
@@ -36,7 +36,6 @@ def test_운영자는_글이_있는_세미나_방만_합계와_함께_받는다(
     say(ra, a)
     say(rb, b)
     say(rb, b)
-    say(make_meetup().room, a, '모임방 글은 제외')
     data = api_client.get(URL, **auth(host)).json()
     assert data['total'] == 3
     assert [r['unread_count'] for r in data['rooms']] == [2, 1]
@@ -53,12 +52,10 @@ def test_토큰이_없으면_401(api_client):
     assert api_client.get(URL).status_code == 401
 
 
-def test_참석_상태와_채팅방_접근은_같은_기준을_따른다(api_client, host, member, make_meetup, auth):
+def test_참석_상태는_운영자_명단과_홈에_같게_보인다(api_client, host, member, make_meetup, auth):
     meetup = make_meetup()
-    for status, allowed in (('going', 200), ('maybe', 200), ('no', 403)):
+    for status in ('going', 'maybe', 'no'):
         api_client.put(f'/api/lite/meetups/{meetup.id}/rsvp/', {'status': status}, format='json', **auth(member))
-        room = api_client.get(f'/api/lite/rooms/{meetup.room.id}/messages/', **auth(member))
-        assert room.status_code == allowed, status
         detail = api_client.get(f'/api/lite/admin/meetups/{meetup.id}/', **auth(host)).json()
         assert [a['status'] for a in detail['attendees']] == [status]
         home = api_client.get('/api/lite/home/', **auth(member)).json()

@@ -1,16 +1,15 @@
 import logging
 
 from django.db import transaction
-from django.db.models import Exists, OuterRef
 from rest_framework.parsers import FormParser, MultiPartParser
 
 from meetups.views.helpers import APIResponse
 
 from ..auth import IsMember, IsOpenOrHost
-from ..models import ChatMessage, ChatRoom, LiteConfig, Rsvp, SeminarRequest
+from ..models import ChatMessage, ChatRoom, LiteConfig, SeminarRequest
 from ..notify import send_telegram
 from ..serializers import message_obj
-from ..services import JOINED_STATUSES, mark_read, peer_read_id
+from ..services import mark_read, peer_read_id
 from ..throttles import MessageSendThrottle
 from ..uploads import validate_attachment
 from .base import ApiError, LiteView, clean_text, get_or_404
@@ -26,24 +25,11 @@ NOTICE_BODY_MAX = 200
 def room_with_access(room_id, member):
     """채팅방과 접근 권한을 한 번의 쿼리로 조회한다. 권한이 없으면 403, 방이 없으면 404."""
     room = get_or_404(
-        ChatRoom.objects.select_related('seminar', 'pinned_message__member').annotate(
-            has_rsvp=Exists(
-                Rsvp.objects.filter(
-                    member=member, meetup_id=OuterRef('meetup_id'),
-                    status__in=JOINED_STATUSES,
-                )
-            )
-        ),
+        ChatRoom.objects.select_related('seminar', 'pinned_message__member'),
         '채팅방을 찾을 수 없어요',
         pk=room_id,
     )
-    if member.is_host:
-        allowed = True
-    elif room.kind == ChatRoom.Kind.MEETUP:
-        allowed = room.has_rsvp
-    else:
-        allowed = room.seminar.member_id == member.id
-    if not allowed:
+    if not (member.is_host or room.seminar.member_id == member.id):
         raise ApiError('이 채팅방에 들어갈 수 없어요', 403)
     return room
 
@@ -66,11 +52,7 @@ def notify_operator(room, member, text):
         return
     if len(text) > NOTICE_BODY_MAX:
         text = f'{text[:NOTICE_BODY_MAX]}…'
-    if room.kind == ChatRoom.Kind.SEMINAR:
-        header = f'[1:1 세미나] {member.name}님'
-    else:
-        header = f'[채팅] {room.meetup.title} · {member.name}님'
-    send_telegram(f'{header}\n{text}')
+    send_telegram(f'[1:1 세미나] {member.name}님\n{text}')
 
 
 class RoomMessagesView(LiteView):
@@ -111,16 +93,15 @@ class RoomMessagesView(LiteView):
         body = clean_text(self.json_body().get('body'), '메시지', 1, 1000)
         with transaction.atomic():
             message = ChatMessage.objects.create(room=room, member=member, kind=ChatMessage.Kind.USER, body=body)
-            if room.kind == ChatRoom.Kind.SEMINAR:
-                seminar = SeminarRequest.objects.select_for_update().get(pk=room.seminar_id)
-                if seminar.member_id == member.id and seminar.status == SeminarRequest.Status.GUIDE:
-                    seminar.topic = body
-                    seminar.status = SeminarRequest.Status.RECEIVED
-                    seminar.save(update_fields=['topic', 'status'])
-                    ChatMessage.objects.create(
-                        room=room, kind=ChatMessage.Kind.GUIDE, body=LiteConfig.get().seminar_guide_4
-                    )
-                    logger.info('LITE 세미나 접수: seminar_id=%s', seminar.id)
+            seminar = SeminarRequest.objects.select_for_update().get(pk=room.seminar_id)
+            if seminar.member_id == member.id and seminar.status == SeminarRequest.Status.GUIDE:
+                seminar.topic = body
+                seminar.status = SeminarRequest.Status.RECEIVED
+                seminar.save(update_fields=['topic', 'status'])
+                ChatMessage.objects.create(
+                    room=room, kind=ChatMessage.Kind.GUIDE, body=LiteConfig.get().seminar_guide_4
+                )
+                logger.info('LITE 세미나 접수: seminar_id=%s', seminar.id)
         notify_operator(room, member, body)
         return APIResponse.created({'message': message_obj(message)})
 

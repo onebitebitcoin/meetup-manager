@@ -10,30 +10,15 @@ def send(client, headers, room_id, body):
     return client.post(f'/api/lite/rooms/{room_id}/messages/', {'body': body}, format='json', **headers)
 
 
-def join(client, headers, meetup, status='going'):
-    client.put(f'/api/lite/meetups/{meetup.id}/rsvp/', {'status': status}, format='json', **headers)
+def received_room(member):
+    """주제를 이미 받은 1:1 세미나 방. 회원이 말해도 안내 메시지가 새로 붙지 않는다."""
+    return SeminarRequest.objects.create(member=member, status=SeminarRequest.Status.RECEIVED).room
 
 
-# --- 모임 채팅방 ---
+# --- 채팅 메시지 조회·전송(1:1 세미나 방) ---
 
-def test_meetup_room_access(api_client, member, make_member, host, auth, make_meetup):
-    meetup = make_meetup()
-    room_id = meetup.room.id
-    assert msgs(api_client, auth(member), room_id).status_code == 403
-    assert send(api_client, auth(member), room_id, 'hi').status_code == 403
-    join(api_client, auth(member), meetup, 'maybe')
-    assert msgs(api_client, auth(member), room_id).status_code == 200
-    assert send(api_client, auth(member), room_id, 'hi').status_code == 201
-    assert msgs(api_client, auth(host), room_id).status_code == 200
-    join(api_client, auth(member), meetup, 'no')
-    assert msgs(api_client, auth(member), room_id).status_code == 403
-    assert msgs(api_client, auth(member), 9999).status_code == 404
-
-
-def test_messages_after_and_validation(api_client, member, auth, make_meetup):
-    meetup = make_meetup()
-    join(api_client, auth(member), meetup)
-    room_id = meetup.room.id
+def test_messages_after_and_validation(api_client, member, auth):
+    room_id = received_room(member).id
     r = send(api_client, auth(member), room_id, '  안녕  ')
     assert r.status_code == 201
     msg = r.json()['message']
@@ -47,41 +32,41 @@ def test_messages_after_and_validation(api_client, member, auth, make_meetup):
     assert send(api_client, auth(member), room_id, 'a' * 1000).status_code == 201
 
 
-def test_messages_limit_200_with_after(api_client, host, auth, make_meetup):
-    meetup = make_meetup()
-    ChatMessage.objects.bulk_create([ChatMessage(room=meetup.room, kind='system', body=str(i)) for i in range(205)])
-    assert len(msgs(api_client, auth(host), meetup.room.id, after=0).json()['messages']) == 200
+def test_messages_limit_200_with_after(api_client, host, member, auth):
+    room = received_room(member)
+    ChatMessage.objects.bulk_create([ChatMessage(room=room, kind='system', body=str(i)) for i in range(205)])
+    assert len(msgs(api_client, auth(host), room.id, after=0).json()['messages']) == 200
 
 
-def test_messages_without_after_returns_latest_100_ascending(api_client, host, auth, make_meetup):
-    meetup = make_meetup()
-    ChatMessage.objects.bulk_create([ChatMessage(room=meetup.room, kind='system', body=str(i)) for i in range(105)])
-    ids = [m['id'] for m in msgs(api_client, auth(host), meetup.room.id).json()['messages']]
-    expected = list(ChatMessage.objects.filter(room=meetup.room).order_by('-id').values_list('id', flat=True)[:100])
+def test_messages_without_after_returns_latest_100_ascending(api_client, host, member, auth):
+    room = received_room(member)
+    ChatMessage.objects.bulk_create([ChatMessage(room=room, kind='system', body=str(i)) for i in range(105)])
+    ids = [m['id'] for m in msgs(api_client, auth(host), room.id).json()['messages']]
+    expected = list(ChatMessage.objects.filter(room=room).order_by('-id').values_list('id', flat=True)[:100])
     assert ids == sorted(expected) and len(ids) == 100
 
 
-def test_messages_before_pages_back_to_the_first_message(api_client, host, auth, make_meetup):
-    meetup = make_meetup()
-    ChatMessage.objects.bulk_create([ChatMessage(room=meetup.room, kind='system', body=str(i)) for i in range(150)])
-    all_ids = list(ChatMessage.objects.filter(room=meetup.room).order_by('id').values_list('id', flat=True))
+def test_messages_before_pages_back_to_the_first_message(api_client, host, member, auth):
+    room = received_room(member)
+    ChatMessage.objects.bulk_create([ChatMessage(room=room, kind='system', body=str(i)) for i in range(150)])
+    all_ids = list(ChatMessage.objects.filter(room=room).order_by('id').values_list('id', flat=True))
 
-    first = msgs(api_client, auth(host), meetup.room.id).json()
+    first = msgs(api_client, auth(host), room.id).json()
     assert first['has_more'] is True and [m['id'] for m in first['messages']] == all_ids[-100:]
 
-    older = msgs(api_client, auth(host), meetup.room.id, before=first['messages'][0]['id']).json()
+    older = msgs(api_client, auth(host), room.id, before=first['messages'][0]['id']).json()
     assert older['has_more'] is False and [m['id'] for m in older['messages']] == all_ids[:-100]
 
 
-def test_messages_short_room_has_no_more(api_client, host, auth, make_meetup):
-    meetup = make_meetup()
-    body = msgs(api_client, auth(host), meetup.room.id).json()
+def test_messages_short_room_has_no_more(api_client, host, member, auth):
+    room = received_room(member)
+    body = msgs(api_client, auth(host), room.id).json()
     assert body['has_more'] is False
 
 
-def test_messages_before_invalid(api_client, host, auth, make_meetup):
-    meetup = make_meetup()
-    r = msgs(api_client, auth(host), meetup.room.id, before='abc')
+def test_messages_before_invalid(api_client, host, member, auth):
+    room = received_room(member)
+    r = msgs(api_client, auth(host), room.id, before='abc')
     assert r.status_code == 400 and 'before' in r.json()['error']
 
 

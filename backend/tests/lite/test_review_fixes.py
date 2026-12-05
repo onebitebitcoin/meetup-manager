@@ -55,8 +55,12 @@ def test_host_claim_throttle(api_client, member, auth, settings):
     assert r.status_code == 429 and r.json() == THROTTLED
 
 
-def test_message_send_throttle_only_counts_post(api_client, host, auth, make_meetup):
-    room_id = make_meetup().room.id
+def seminar_room_id(member):
+    return SeminarRequest.objects.create(member=member, status=SeminarRequest.Status.RECEIVED).room.id
+
+
+def test_message_send_throttle_only_counts_post(api_client, host, member, auth):
+    room_id = seminar_room_id(member)
     url = f'/api/lite/rooms/{room_id}/messages/'
     for _ in range(40):
         assert api_client.get(url, **auth(host)).status_code == 200
@@ -78,20 +82,20 @@ def test_request_create_throttle(api_client, member, auth):
 
 # --- 채팅방 보장 ---
 
-def test_meetup_and_seminar_rooms_created_by_model(member):
-    meetup = Meetup.objects.create(title='t', starts_at=timezone.now(), location='l', capacity=2)
-    assert ChatRoom.objects.get(meetup=meetup).kind == 'meetup'
+def test_only_seminar_gets_a_room(member):
+    Meetup.objects.create(title='t', starts_at=timezone.now(), location='l', capacity=2)
+    assert not ChatRoom.objects.exists()
     seminar = SeminarRequest.objects.create(member=member)
     assert ChatRoom.objects.get(seminar=seminar).kind == 'seminar'
-    meetup.save()
-    assert ChatRoom.objects.filter(meetup=meetup).count() == 1
+    seminar.save()
+    assert ChatRoom.objects.filter(seminar=seminar).count() == 1
 
 
-def test_serializer_survives_missing_room(api_client, member, auth, make_meetup):
-    meetup = make_meetup()
-    ChatRoom.objects.filter(meetup=meetup).delete()
-    r = api_client.get('/api/lite/home/', **auth(member))
-    assert r.status_code == 200 and r.json()['meetups'][0]['room_id'] is None
+def test_serializer_survives_missing_room(api_client, host, member, auth):
+    seminar = SeminarRequest.objects.create(member=member)
+    ChatRoom.objects.filter(seminar=seminar).delete()
+    r = api_client.get('/api/lite/home/', **auth(host))
+    assert r.status_code == 200 and r.json()['seminars'][0]['room_id'] is None
 
 
 # --- 모임 생성/rsvp 검증 ---
@@ -126,14 +130,14 @@ def test_rsvp_on_ended_meetup(api_client, member, auth, make_meetup):
 # --- 메시지 조회 ---
 
 @pytest.mark.parametrize('after', ['-1', 'x', '1.5', '9223372036854775808', '１２', '1_0'])
-def test_messages_after_invalid(api_client, host, auth, make_meetup, after):
-    room_id = make_meetup().room.id
+def test_messages_after_invalid(api_client, host, member, auth, after):
+    room_id = seminar_room_id(member)
     r = api_client.get(f'/api/lite/rooms/{room_id}/messages/?after={after}', **auth(host))
     assert r.status_code == 400
 
 
-def test_messages_after_bounds_ok(api_client, host, auth, make_meetup):
-    room_id = make_meetup().room.id
+def test_messages_after_bounds_ok(api_client, host, member, auth):
+    room_id = seminar_room_id(member)
     for after in ('0', '9223372036854775807'):
         assert api_client.get(f'/api/lite/rooms/{room_id}/messages/?after={after}', **auth(host)).status_code == 200
 
@@ -156,13 +160,14 @@ def test_create_member_nfkc_normalizes(api_client, db):
 
 # --- 쿼리 수 ---
 
-def test_polling_query_count(api_client, member, auth, make_meetup, django_assert_max_num_queries):
-    meetup = make_meetup()
-    api_client.put(f'/api/lite/meetups/{meetup.id}/rsvp/', {'status': 'going'}, format='json', **auth(member))
-    url = f'/api/lite/rooms/{meetup.room.id}/messages/?after=0'
+def test_polling_query_count(api_client, member, auth, django_assert_max_num_queries):
+    room_id = seminar_room_id(member)
+    url = f'/api/lite/rooms/{room_id}/messages/?after=0'
+    ChatMessage.objects.create(room_id=room_id, member=member, body='첫 메시지')
     assert api_client.get(url, **auth(member)).status_code == 200  # 첫 폴링에서 읽음 기록을 만든다
-    ChatMessage.objects.create(room=meetup.room, member=member, body='새 메시지')
-    with django_assert_max_num_queries(5):  # 인증 + 오픈 확인 + 방/권한 + 메시지 + 읽음 위치 갱신
+    ChatMessage.objects.create(room_id=room_id, member=member, body='새 메시지')
+    # 인증 + 오픈 확인 + 방/권한 + 메시지 + 읽음 위치 갱신 + 상대 읽음 위치
+    with django_assert_max_num_queries(6):
         assert api_client.get(url, **auth(member)).status_code == 200
 
 

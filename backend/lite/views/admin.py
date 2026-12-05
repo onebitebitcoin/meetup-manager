@@ -10,24 +10,19 @@ from meetups.views.helpers import APIResponse
 from ..auth import IsHost
 from ..models import ChatMessage, ChatRoom, LiteConfig, Meetup, Rsvp
 from ..serializers import meetup_card, member_brief, member_full, message_obj
-from ..services import KST, add_message, meetups_with_counts, rooms_for_host, today_start_kst
+from ..services import meetups_with_counts, rooms_for_host, today_start_kst
 from ..throttles import AdminLoginThrottle, AdminPasswordThrottle
 from ..thumbnails import ThumbnailError, make_thumbnail
 from .base import ApiError, LiteView, clean_text, get_or_404, not_found
-from .meetups import DESCRIPTION_MAX, parse_audience, parse_capacity, parse_starts_at
+from .meetups import DESCRIPTION_MAX, parse_audience, parse_capacity, parse_chat_url, parse_join_guide, parse_starts_at
 
 logger = logging.getLogger(__name__)
 
 IMAGE_URL_MAX = 500
 MEDIA_PREFIX = '/media/'
-WEEKDAYS = '월화수목금토일'
 STATUS_ORDER = {Rsvp.Status.GOING: 0, Rsvp.Status.MAYBE: 1, Rsvp.Status.NO: 2}
 
 
-def format_schedule(starts_at, location):
-    local = starts_at.astimezone(KST)
-    when = f'{local.month}월 {local.day}일 ({WEEKDAYS[local.weekday()]}) {local:%H:%M}'
-    return f'일정이 바뀌었어요 · {when} · {location}'
 
 
 def is_valid_image_url(value):
@@ -95,6 +90,8 @@ def admin_detail(meetup_id):
         'description': meetup.description,
         'audience': meetup.audience,
         'image_url': meetup.image_url,
+        'join_guide': meetup.join_guide,
+        'chat_url': meetup.chat_url,
         'attendees': attendees,
     }
 
@@ -118,6 +115,10 @@ def apply_meetup_changes(meetup, data, thumb_url=None):
         changes['description'] = parse_description(data['description'])
     if 'audience' in data:
         changes['audience'] = parse_audience(data['audience'])
+    if 'join_guide' in data:
+        changes['join_guide'] = parse_join_guide(data['join_guide'])
+    if 'chat_url' in data:
+        changes['chat_url'] = parse_chat_url(data['chat_url'])
     if 'image_url' in data:
         changes['image_url'] = parse_image_url(data['image_url'])
         changes['thumb_url'] = thumb_url
@@ -157,8 +158,6 @@ class AdminMeetupDetailView(LiteView):
             changed = apply_meetup_changes(meetup, data, thumb_url)
             if changed:
                 meetup.save(update_fields=changed)
-            if 'starts_at' in changed or 'location' in changed:
-                add_message(meetup.room, format_schedule(meetup.starts_at, meetup.location))
         logger.info('LITE 모임 수정: id=%s fields=%s', meetup_id, changed)
         return APIResponse.success(admin_detail(meetup_id))
 
@@ -181,7 +180,6 @@ class AdminMeetupCancelView(LiteView):
             if cancelled != (meetup.cancelled_at is not None):
                 meetup.cancelled_at = timezone.now() if cancelled else None
                 meetup.save(update_fields=['cancelled_at'])
-                add_message(meetup.room, '모임이 취소됐어요' if cancelled else '모임이 다시 열렸어요')
                 logger.info('LITE 모임 취소 변경: id=%s cancelled=%s', meetup_id, cancelled)
         return APIResponse.success(admin_detail(meetup_id))
 
@@ -253,7 +251,7 @@ class AdminOpenView(LiteView):
 
 PASSWORD_MIN = 8
 PASSWORD_MAX = 128
-GUIDE_FIELDS = ('seminar_guide_1', 'seminar_guide_2', 'seminar_guide_3', 'seminar_guide_4', 'join_guide')
+GUIDE_FIELDS = ('seminar_guide_1', 'seminar_guide_2', 'seminar_guide_3', 'seminar_guide_4')
 SETTING_FIELDS = ('vote_threshold', *GUIDE_FIELDS)
 GUIDE_MAX = 1000
 VOTE_THRESHOLD_MAX = 1000
@@ -334,7 +332,7 @@ class AdminSettingsView(LiteView):
 
 
 class AdminRoomListView(LiteView):
-    """모임 방과 세미나 방을 한 목록으로. 최근 메시지가 있는 방이 먼저, 최대 100개."""
+    """1:1 세미나 방 목록. 최근 메시지가 있는 방이 먼저, 최대 100개."""
 
     permission_classes = [IsHost]
 
@@ -349,15 +347,6 @@ class AdminRoomListView(LiteView):
                 ),
                 'unread_count': room.unread,
             }
-            if room.kind == ChatRoom.Kind.MEETUP and room.meetup:
-                item.update(
-                    title=room.meetup.title, meetup_id=room.meetup_id,
-                    cancelled=room.meetup.cancelled_at is not None,
-                    starts_at=room.meetup.starts_at.isoformat(),
-                )
-            elif room.kind == ChatRoom.Kind.SEMINAR and room.seminar:
-                item.update(title=f'1:1 · {room.seminar.member.name}', seminar_id=room.seminar_id, cancelled=False)
-            else:
-                continue
+            item.update(title=f'1:1 · {room.seminar.member.name}', seminar_id=room.seminar_id, cancelled=False)
             rooms.append(item)
         return APIResponse.success({'rooms': rooms})

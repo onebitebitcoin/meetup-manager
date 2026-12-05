@@ -1,13 +1,7 @@
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
-from .models import ChatMessage, ChatRoom, Meetup, SeminarRequest
-
-
-@receiver(post_save, sender=Meetup)
-def ensure_meetup_room(sender, instance, created, raw=False, **kwargs):
-    if created and not raw:
-        ChatRoom.objects.get_or_create(meetup=instance, defaults={'kind': ChatRoom.Kind.MEETUP})
+from .models import ChatMessage, ChatRoom, SeminarRequest
 
 
 @receiver(post_save, sender=SeminarRequest)

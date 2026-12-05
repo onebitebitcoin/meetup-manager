@@ -1,5 +1,6 @@
 import logging
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.db import transaction
@@ -9,18 +10,16 @@ from django.utils.dateparse import parse_datetime
 from meetups.views.helpers import APIResponse
 
 from ..auth import IsHost, IsMember, IsOpenOrHost
-from ..models import ChatMessage, LiteConfig, Meetup, MeetupRequest, Rsvp
+from ..models import LiteConfig, Meetup, MeetupRequest, Rsvp
 from ..notify import send_telegram
 from ..serializers import meetup_card, my_statuses, seminar_card
 from ..services import (
     JOINED_STATUSES,
     KST,
-    add_message,
     meetups_with_counts,
     requests_with_votes,
     seminars_with_last_message,
     today_start_kst,
-    unread_count,
 )
 from .base import ApiError, LiteView, clean_text, get_or_404
 
@@ -31,10 +30,9 @@ MAX_YEAR = 2100
 MEETUP_END_GRACE = timedelta(hours=12)
 DESCRIPTION_MAX = 1000
 AUDIENCE_MAX = 100
+JOIN_GUIDE_MAX = 1000
+CHAT_URL_MAX = 300
 RSVP_NOTICE_LABELS = {Rsvp.Status.GOING: '참석', Rsvp.Status.MAYBE: '미정', Rsvp.Status.NO: '불참'}
-
-# 채팅방에 남는 응답 기록 문구(예: "지민님 참석합니다")
-RSVP_LABELS = {Rsvp.Status.GOING: '참석합니다', Rsvp.Status.MAYBE: '미정입니다', Rsvp.Status.NO: '불참합니다'}
 
 
 def ensure_not_cancelled(meetup):
@@ -122,6 +120,8 @@ class MeetupCreateView(LiteView):
         if len(description.strip()) > DESCRIPTION_MAX:
             raise ApiError(f'설명은 {DESCRIPTION_MAX}자 이내로 입력해 주세요')
         audience = parse_audience(data.get('audience'))
+        join_guide = parse_join_guide(data.get('join_guide'))
+        chat_url = parse_chat_url(data.get('chat_url'))
         request_id = data.get('request_id')
 
         with transaction.atomic():
@@ -135,12 +135,12 @@ class MeetupCreateView(LiteView):
             meetup = Meetup.objects.create(
                 title=title, description=description.strip(), audience=audience, starts_at=starts_at,
                 location=location, capacity=capacity, from_request=req,
+                join_guide=join_guide, chat_url=chat_url,
             )
             if req is not None:
                 req.status = MeetupRequest.Status.DONE
                 req.meetup = meetup
                 req.save(update_fields=['status', 'meetup'])
-                add_message(meetup.room, f'요청으로 열린 모임이에요 · {req.votes.count()}명에게 알림')
         logger.info('LITE 모임 생성: id=%s request_id=%s', meetup.id, req.id if req else None)
         return APIResponse.created({'meetup': card_for(meetup.id, self.member)})
 
@@ -154,6 +154,38 @@ def parse_audience(value):
     value = value.strip()
     if len(value) > AUDIENCE_MAX:
         raise ApiError(f'대상은 {AUDIENCE_MAX}자 이내로 입력해 주세요')
+    return value
+
+
+def parse_join_guide(value):
+    """참석 신청한 사람에게 보여 줄 안내 문구. 비워 둘 수 있다."""
+    if value is None:
+        return ''
+    if not isinstance(value, str):
+        raise ApiError('참석 안내 형식이 올바르지 않아요')
+    value = value.strip()
+    if len(value) > JOIN_GUIDE_MAX:
+        raise ApiError(f'참석 안내는 {JOIN_GUIDE_MAX}자 이내로 입력해 주세요')
+    return value
+
+
+def parse_chat_url(value):
+    """오픈채팅방 링크. 비워 둘 수 있고, 있으면 http(s) 주소만 받는다."""
+    if value is None:
+        return ''
+    if not isinstance(value, str):
+        raise ApiError('오픈채팅 링크 형식이 올바르지 않아요')
+    value = value.strip()
+    if not value:
+        return ''
+    if len(value) > CHAT_URL_MAX:
+        raise ApiError(f'오픈채팅 링크는 {CHAT_URL_MAX}자 이내로 입력해 주세요')
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        parts = None
+    if parts is None or parts.scheme not in ('http', 'https') or not parts.netloc or any(ch.isspace() for ch in value):
+        raise ApiError('오픈채팅 링크는 http:// 또는 https://로 시작하는 올바른 주소여야 해요')
     return value
 
 
@@ -172,14 +204,14 @@ class MeetupDetailView(LiteView):
         meetup = get_or_404(meetups_with_counts(), '모임을 찾을 수 없어요', pk=meetup_id)
         rsvp = Rsvp.objects.filter(member=member, meetup=meetup).first() if member else None
         joined = bool(rsvp and rsvp.status in JOINED_STATUSES)
-        room = getattr(meetup, 'room', None)
-        # 채팅방에 들어갈 수 있는 사람(신청한 회원, 운영자)에게만 안 읽은 대화 수를 센다
-        unread = unread_count(member, room) if room and member and (joined or member.is_host) else 0
+        # 참석 안내와 오픈채팅 링크는 신청한 회원과 운영자에게만 보낸다
+        can_see_guide = joined or bool(member and member.is_host)
         return APIResponse.success({
             'meetup': meetup_card(meetup, rsvp.status if rsvp else None),
             'description': meetup.description,
             'audience': meetup.audience,
-            'unread_count': unread,
+            'join_guide': meetup.join_guide if can_see_guide else None,
+            'chat_url': meetup.chat_url if can_see_guide else None,
             'is_open': LiteConfig.get().is_open,
             'rsvp_closed': settings.LITE_RSVP_CLOSED,
         })
@@ -199,7 +231,7 @@ class RsvpView(LiteView):
     def put(self, request, meetup_id):
         member = self.member
         new_status = self.json_body().get('status')
-        if new_status not in RSVP_LABELS:
+        if new_status not in RSVP_NOTICE_LABELS:
             raise ApiError('참석 상태는 going, maybe, no 중 하나여야 해요')
         if settings.LITE_RSVP_CLOSED and new_status != Rsvp.Status.NO:
             raise ApiError('지금은 참석 신청을 받지 않아요', 403)
@@ -220,11 +252,6 @@ class RsvpView(LiteView):
                 else:
                     rsvp.status = new_status
                     rsvp.save(update_fields=['status', 'updated_at'])
-                room = meetup.room
-                add_message(room, f'{member.name}님 {RSVP_LABELS[new_status]}')
-                joined = new_status in (Rsvp.Status.GOING, Rsvp.Status.MAYBE)
-                if joined and previous in (None, Rsvp.Status.NO):
-                    add_message(room, LiteConfig.get().join_guide, kind=ChatMessage.Kind.GUIDE)
         card = card_for(meetup.id, member)
         if previous != new_status:
             send_telegram(rsvp_notice(member, meetup, new_status, card))

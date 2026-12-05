@@ -24,12 +24,8 @@ def is_today(dt):
     return dt.astimezone(KST).date() == today_kst()
 
 
-def add_message(room, body, kind=ChatMessage.Kind.SYSTEM, member=None):
-    return ChatMessage.objects.create(room=room, member=member, kind=kind, body=body)
-
-
 def meetups_with_counts():
-    return Meetup.objects.select_related('room').annotate(
+    return Meetup.objects.annotate(
         going_count=Count('rsvps', filter=Q(rsvps__status=Rsvp.Status.GOING)),
         maybe_count=Count('rsvps', filter=Q(rsvps__status=Rsvp.Status.MAYBE)),
     )
@@ -67,7 +63,7 @@ def unread_count(member, room):
     )
 
 
-JOINED_STATUSES = (Rsvp.Status.GOING, Rsvp.Status.MAYBE)  # 채팅방에 들어갈 수 있는 참석 상태
+JOINED_STATUSES = (Rsvp.Status.GOING, Rsvp.Status.MAYBE)  # 참석 안내·오픈채팅 링크를 볼 수 있는 참석 상태
 
 
 def rooms_with_unread(member, base=None, limit=100, unread_only=False):
@@ -78,7 +74,7 @@ def rooms_with_unread(member, base=None, limit=100, unread_only=False):
     unread = Q(messages__kind=ChatMessage.Kind.USER, messages__id__gt=F('read_id')) & ~Q(messages__member=member)
     rooms = (
         (ChatRoom.objects.all() if base is None else base)
-        .select_related('meetup', 'seminar__member')
+        .select_related('seminar__member')
         .annotate(
             last_body=Subquery(last.values('body')[:1]),
             last_at=Subquery(last.values('created_at')[:1]),
@@ -98,10 +94,8 @@ def rooms_for_host(host, limit=100):
 
 
 def peer_read_id(room, member):
-    """상대가 읽은 위치. 1:1 세미나 방에서만 의미가 있고 모임방은 None.
+    """1:1 세미나 방에서 상대가 읽은 위치.
     회원이 보면 운영자들 중 가장 앞선 위치, 운영자가 보면 신청한 회원의 위치다(기록이 없으면 0)."""
-    if room.kind != ChatRoom.Kind.SEMINAR:
-        return None
     reads = RoomRead.objects.filter(room=room)
     if member.is_host:
         reads = reads.filter(member_id=room.seminar.member_id)

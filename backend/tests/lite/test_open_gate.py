@@ -1,7 +1,7 @@
 import pytest
 from django.utils import timezone
 
-from lite.models import LiteConfig, Meetup
+from lite.models import LiteConfig, Meetup, SeminarRequest
 
 pytestmark = pytest.mark.closed
 
@@ -20,7 +20,7 @@ def test_closed_by_default_and_home_reports_it(api_client, member, auth):
 
 def test_closed_blocks_participation_for_members(api_client, member, meetup, auth):
     h = auth(member)
-    room_id = meetup.room.id
+    room_id = SeminarRequest.objects.create(member=member).room.id
     checks = [
         api_client.put(f'/api/lite/meetups/{meetup.id}/rsvp/', {'status': 'going'}, format='json', **h),
         api_client.get(f'/api/lite/rooms/{room_id}/messages/', **h),
@@ -44,10 +44,11 @@ def test_closed_still_allows_browsing_signup_and_host_claim(api_client, meetup, 
     assert r.status_code == 200 and r.json()['member']['is_host'] is True
 
 
-def test_host_uses_everything_while_closed(api_client, host, meetup, auth):
+def test_host_uses_everything_while_closed(api_client, host, member, auth):
     h = auth(host)
-    assert api_client.get(f'/api/lite/rooms/{meetup.room.id}/messages/', **h).status_code == 200
-    assert api_client.post(f'/api/lite/rooms/{meetup.room.id}/messages/', {'body': 'hi'}, format='json', **h).status_code == 201
+    room_id = SeminarRequest.objects.create(member=member).room.id
+    assert api_client.get(f'/api/lite/rooms/{room_id}/messages/', **h).status_code == 200
+    assert api_client.post(f'/api/lite/rooms/{room_id}/messages/', {'body': 'hi'}, format='json', **h).status_code == 201
 
 
 def test_host_toggles_open(api_client, host, member, meetup, auth):
@@ -60,4 +61,5 @@ def test_host_toggles_open(api_client, host, member, meetup, auth):
     assert r.status_code == 200
 
     api_client.put('/api/lite/admin/open/', {'is_open': False}, format='json', **auth(host))
-    assert api_client.get(f'/api/lite/rooms/{meetup.room.id}/messages/', **auth(member)).status_code == 403
+    r = api_client.put(f'/api/lite/meetups/{meetup.id}/rsvp/', {'status': 'no'}, format='json', **auth(member))
+    assert r.status_code == 403 and r.json() == NOT_OPEN

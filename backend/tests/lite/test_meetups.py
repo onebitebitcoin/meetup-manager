@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from lite.models import ChatMessage, MeetupRequest, RequestVote, Rsvp
+from lite.models import ChatMessage, ChatRoom, Meetup, MeetupRequest, RequestVote, Rsvp
 from lite.services import KST
 
 
@@ -24,7 +24,17 @@ def test_create_meetup(api_client, host, auth):
     assert r.status_code == 201
     card = r.json()['meetup']
     assert card['title'] == '보드게임' and card['going_count'] == 0 and card['from_request'] is False
-    assert card['room_id']
+    assert 'room_id' not in card and not ChatRoom.objects.exists()
+
+
+def test_create_meetup_with_join_guide_and_chat_url(api_client, host, auth):
+    payload = create_payload(join_guide=' 2층으로 오세요 ', chat_url='https://open.kakao.com/o/abc')
+    r = api_client.post('/api/lite/meetups/', payload, format='json', **auth(host))
+    assert r.status_code == 201
+    meetup = Meetup.objects.get(pk=r.json()['meetup']['id'])
+    assert meetup.join_guide == '2층으로 오세요' and meetup.chat_url == 'https://open.kakao.com/o/abc'
+    bad = create_payload(chat_url='kakao')
+    assert api_client.post('/api/lite/meetups/', bad, format='json', **auth(host)).status_code == 400
 
 
 def test_create_meetup_from_request(api_client, host, member, auth):
@@ -34,8 +44,6 @@ def test_create_meetup_from_request(api_client, host, member, auth):
     assert r.status_code == 201 and r.json()['meetup']['from_request'] is True
     req.refresh_from_db()
     assert req.status == 'done' and req.meetup_id == r.json()['meetup']['id']
-    msg = ChatMessage.objects.get(room_id=r.json()['meetup']['room_id'])
-    assert msg.kind == 'system' and msg.body == '요청으로 열린 모임이에요 · 1명에게 알림'
     again = api_client.post('/api/lite/meetups/', create_payload(request_id=req.id), format='json', **auth(host))
     assert again.status_code == 400
 
@@ -93,22 +101,43 @@ def test_home_ready_request_count(api_client, member, make_member, auth):
     assert api_client.get('/api/lite/home/', **auth(member)).json()['ready_request_count'] == 1
 
 
-def test_rsvp_flow_and_messages(api_client, member, auth, make_meetup):
+def test_rsvp_flow(api_client, member, auth, make_meetup):
     meetup = make_meetup()
     r = rsvp(api_client, auth(member), meetup, 'going')
     assert r.status_code == 200
     assert r.json()['meetup']['my_status'] == 'going' and r.json()['meetup']['going_count'] == 1
-    bodies = list(ChatMessage.objects.filter(room=meetup.room).values_list('kind', 'body'))
-    assert bodies == [('system', '민수님 참석합니다'), ('guide', '신청 완료! 공지는 여기서 안내해요.')]
-    rsvp(api_client, auth(member), meetup, 'going')
-    assert ChatMessage.objects.filter(room=meetup.room).count() == 2
+    assert rsvp(api_client, auth(member), meetup, 'going').status_code == 200
     r = rsvp(api_client, auth(member), meetup, 'maybe')
     assert r.json()['meetup']['going_count'] == 0 and r.json()['meetup']['maybe_count'] == 1
-    assert ChatMessage.objects.filter(room=meetup.room).count() == 3
-    assert ChatMessage.objects.filter(room=meetup.room).last().body == '민수님 미정입니다'
     rsvp(api_client, auth(member), meetup, 'no')
     assert Rsvp.objects.get(member=member).status == 'no'
-    assert ChatMessage.objects.filter(room=meetup.room).last().body == '민수님 불참합니다'
+    assert not ChatMessage.objects.exists()
+
+
+def test_detail_shows_join_guide_and_chat_url_only_to_attendees_and_host(
+    api_client, member, make_member, host, auth, make_meetup
+):
+    meetup = make_meetup()
+    meetup.join_guide = '2층으로 오세요'
+    meetup.chat_url = 'https://open.kakao.com/o/abc'
+    meetup.save()
+
+    def detail(headers):
+        body = api_client.get(f'/api/lite/meetups/{meetup.id}/', **headers).json()
+        return body['join_guide'], body['chat_url']
+
+    hidden = (None, None)
+    shown = ('2층으로 오세요', 'https://open.kakao.com/o/abc')
+    assert detail({}) == hidden
+    assert detail(auth(member)) == hidden
+    rsvp(api_client, auth(member), meetup, 'going')
+    assert detail(auth(member)) == shown
+    maybe = make_member('미정인 사람')
+    rsvp(api_client, auth(maybe), meetup, 'maybe')
+    assert detail(auth(maybe)) == shown
+    rsvp(api_client, auth(member), meetup, 'no')
+    assert detail(auth(member)) == hidden
+    assert detail(auth(host)) == shown
 
 
 def test_rsvp_invalid_status(api_client, member, auth, make_meetup):

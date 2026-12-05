@@ -50,16 +50,10 @@ def test_seminar_messages_notify_the_operator(telegram, api_client, member, semi
     ]
 
 
-def test_meetup_room_message_names_the_meetup_and_trims_long_text(
-    telegram, api_client, host, member, make_meetup, auth
-):
-    meetup = make_meetup()
-    api_client.put(f'/api/lite/meetups/{meetup.id}/rsvp/', {'status': 'going'}, format='json', **auth(member))
-    telegram.reset_mock()
+def test_long_seminar_message_is_trimmed(telegram, api_client, member, seminar_room, auth):
+    assert say(api_client, seminar_room, auth(member), '가' * 500).status_code == 201
 
-    assert say(api_client, meetup.room, auth(member), '가' * 500).status_code == 201
-
-    assert sent_texts(telegram) == [f'[채팅] 독서 모임 · 민수님\n{"가" * 200}…']
+    assert sent_texts(telegram)[-1] == f'[1:1 세미나] {member.name}님\n{"가" * 200}…'
 
 
 def test_operator_messages_are_not_notified(telegram, api_client, host, seminar_room, auth):

@@ -29,9 +29,8 @@ def test_import_future_only_and_idempotent(db):
     assert LiteMeetup.objects.count() == 1
     m = LiteMeetup.objects.get()
     assert (m.title, m.capacity, m.location, m.legacy_meetup_id) == ('미래', 12, '서울', future.id)
-    assert ChatRoom.objects.filter(meetup=m).exists()
     out = run()
-    assert LiteMeetup.objects.count() == 1 and ChatRoom.objects.count() == 1
+    assert LiteMeetup.objects.count() == 1 and not ChatRoom.objects.exists()
     assert '가져온 모임 0개' in out
 
 

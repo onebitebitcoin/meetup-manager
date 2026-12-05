@@ -6,7 +6,7 @@ from .services import is_today
 
 
 def room_id_of(obj):
-    """Meetup/SeminarRequest의 채팅방 id. 방이 없으면 500 대신 None을 돌려준다."""
+    """SeminarRequest의 채팅방 id. 방이 없으면 500 대신 None을 돌려준다."""
     try:
         return obj.room.id
     except ObjectDoesNotExist:
@@ -36,7 +36,6 @@ def meetup_card(meetup, my_status=None):
         'from_request': meetup.from_request_id is not None,
         'is_today': is_today(meetup.starts_at),
         'cancelled': meetup.cancelled_at is not None,
-        'room_id': room_id_of(meetup),
     }
 
 
